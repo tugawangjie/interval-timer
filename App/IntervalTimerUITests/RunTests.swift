@@ -24,6 +24,7 @@ final class RunTests: ITUITestCase {
       ITLaunchOptions(fixture: "short", cueLog: cueLog, fakeLiveActivity: fakeLiveActivity))
     let library = LibraryScreen(app: app)
     if library.row(0).waitForExistence(timeout: 2) { library.openDetail(row: 0) }
+    XCTAssertTrue(element(.libraryDetailStart).waitForExistence(timeout: 10))
     library.tapDetailStart()
     XCTAssertTrue(run.isShowing(timeout: 10))
   }
