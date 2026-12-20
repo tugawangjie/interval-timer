@@ -43,6 +43,8 @@ struct RunView: View {
         runContent
       }
     }
+    // A full-screen cover has no background of its own, so the library would show through.
+    .background(Color(.systemBackground).ignoresSafeArea())
     .overlay(alignment: .topLeading) { TestHooksOverlay(hooks: testHooks) }
     .onAppear { viewModel.start() }
     .onDisappear { viewModel.viewDidDisappear() }
