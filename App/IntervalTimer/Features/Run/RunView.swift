@@ -20,6 +20,8 @@ struct RunView: View {
   /// The log elements must live inside this screen because a full-screen cover hides the root.
   private let testHooks: TestHooks
   @ScaledMetric(relativeTo: .largeTitle) private var countdownSize: CGFloat = 112
+  /// Supporting text on the run screen, darker than `.secondary` so it stays legible from a distance.
+  private static let supportingText = Color.primary.opacity(0.72)
 
   /// Creates the screen for one run.
   /// - Parameters:
@@ -67,16 +69,16 @@ struct RunView: View {
           .monospacedDigit()
           .lineLimit(1)
           .minimumScaleFactor(0.3)
-          .opacity(viewModel.isPaused ? 0.45 : 1)
+          .opacity(viewModel.isPaused ? 0.6 : 1)
           .accessibilityIdentifier(AccessibilityID.runCountdown.identifier)
         Text(RunStrings.paused)
-          .font(.headline)
-          .foregroundStyle(.secondary)
+          .font(.title3.weight(.semibold))
+          .foregroundStyle(Self.supportingText)
           .opacity(viewModel.isPaused ? 1 : 0)
           .accessibilityHidden(!viewModel.isPaused)
         Text(viewModel.nextText)
           .font(.title3)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Self.supportingText)
           .multilineTextAlignment(.center)
           .accessibilityIdentifier(AccessibilityID.runNext.identifier)
       }

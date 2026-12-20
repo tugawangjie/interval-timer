@@ -38,7 +38,7 @@ struct RunDoneView: View {
           .accessibilityIdentifier(AccessibilityID.doneTotal.identifier)
         Text(RunStrings.doneCaption)
           .font(.title3)
-          .foregroundStyle(.secondary)
+          .foregroundStyle(Color.primary.opacity(0.72))
       }
       .padding(.horizontal, 24)
       Spacer(minLength: 16)
