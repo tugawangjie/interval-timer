@@ -133,7 +133,7 @@ struct EditorView: View {
       }
       .disabled(!viewModel.canAddInterval)
       .accessibilityIdentifier(AccessibilityID.editorAddInterval.identifier)
-      caption(viewModel.message(for: .cycleIntervals), id: .editorCycleIssue)
+      caption(viewModel.message(for: .cycleIntervals(cycle: 0)), id: .editorCycleIssue)
       Stepper(
         value: $viewModel.draft.cycleCount,
         in: Limits.cycleCount.lowerBound...Limits.cycleCount.upperBound
@@ -142,13 +142,13 @@ struct EditorView: View {
           Text(EditorStrings.cycleCount)
           Spacer()
           Text(EditorStrings.cycleCountValue(viewModel.draft.cycleCount))
-            .foregroundStyle(viewModel.isInvalid(.cycleCount) ? Color.red : Color.secondary)
+            .foregroundStyle(viewModel.isInvalid(.cycleCount(cycle: 0)) ? Color.red : Color.secondary)
             .accessibilityIdentifier(AccessibilityID.editorCycleCountValue.identifier)
         }
       }
       .accessibilityValue(EditorStrings.cycleCountValue(viewModel.draft.cycleCount))
       .accessibilityIdentifier(AccessibilityID.editorCycleCountStepper.identifier)
-      caption(viewModel.message(for: .cycleCount), id: .editorCycleCountIssue)
+      caption(viewModel.message(for: .cycleCount(cycle: 0)), id: .editorCycleCountIssue)
     } header: {
       Text(EditorStrings.cycleSection)
     }

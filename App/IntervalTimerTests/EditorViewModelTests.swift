@@ -87,7 +87,7 @@ struct EditorViewModelTests {
 
     #expect(!viewModel.canSave)
     #expect(viewModel.message(for: .name) != nil)
-    #expect(viewModel.message(for: .cycleCount) != nil)
+    #expect(viewModel.message(for: .cycleCount(cycle: 0)) != nil)
     #expect(viewModel.isInvalid(.interval(.cycle(index: 0), .label)))
     #expect(!viewModel.isInvalid(.interval(.cycle(index: 0), .duration)))
     #expect(viewModel.isInvalid(.interval(.cycle(index: 1), .duration)))
@@ -101,7 +101,7 @@ struct EditorViewModelTests {
     let viewModel = makeViewModel()
 
     #expect(viewModel.issues.isEmpty)
-    #expect(viewModel.message(for: .cycleCount) == nil)
+    #expect(viewModel.message(for: .cycleCount(cycle: 0)) == nil)
     #expect(viewModel.message(for: .cycle(index: 0)) == nil)
   }
 
@@ -112,7 +112,7 @@ struct EditorViewModelTests {
     viewModel.draft.cycleCount = count
 
     #expect(!viewModel.canSave)
-    #expect(viewModel.isInvalid(.cycleCount))
+    #expect(viewModel.isInvalid(.cycleCount(cycle: 0)))
   }
 
   @Test("Removing every interval flags the cycle")
@@ -121,7 +121,7 @@ struct EditorViewModelTests {
 
     viewModel.removeInterval(id: viewModel.draft.cycle[0].id)
 
-    #expect(viewModel.message(for: .cycleIntervals) != nil)
+    #expect(viewModel.message(for: .cycleIntervals(cycle: 0)) != nil)
     #expect(!viewModel.canSave)
   }
 

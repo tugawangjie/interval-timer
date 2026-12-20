@@ -14,14 +14,18 @@ import Foundation
 public enum Validation {
   /// Returns every problem found in a routine, or an empty array when it is valid.
   ///
-  /// Contract for the final implementation (Spec: Domain model, AC 2):
-  /// - Labels and the routine name are trimmed of surrounding whitespace first, so an
-  ///   all-whitespace text is ``ValidationIssue/Reason/empty``.
-  /// - Durations are checked against ``Limits/duration``, the cycle count against
-  ///   ``Limits/cycleCount``, and the interval count against ``Limits/intervalsPerCycle``.
+  /// Contract (Spec: Domain model, AC 2, ADR 0002):
+  /// - Labels, cycle names, and the routine name are trimmed of surrounding whitespace first, so
+  ///   an all-whitespace label is ``ValidationIssue/Reason/empty``. A blank cycle name is valid
+  ///   (unnamed); only an over-long one is reported.
+  /// - Durations are checked against ``Limits/duration``, each repeat count against
+  ///   ``Limits/repeatCount``, each cycle's interval count against ``Limits/intervalsPerCycle``,
+  ///   and the number of cycles against ``Limits/cyclesPerRoutine``.
   /// - Warmup and cooldown are validated only when present.
   /// - All problems are reported at once, never just the first, in editor order: name, warmup,
-  ///   cycle intervals by index, ``ValidationIssue/Field/cycleIntervals``, cycle count, cooldown.
+  ///   ``ValidationIssue/Field/cycles``, then for each cycle in order its name, its intervals by
+  ///   index, ``ValidationIssue/Field/cycleIntervals(cycle:)``, and
+  ///   ``ValidationIssue/Field/cycleCount(cycle:)``, then cooldown.
   /// - Cues are always valid.
   public static func issues(for routine: RoutineSpec) -> [ValidationIssue] {
     var issues: [ValidationIssue] = []
@@ -32,17 +36,33 @@ public enum Validation {
     if let warmup = routine.warmup {
       issues += intervalIssues(warmup, slot: .warmup)
     }
-    for (index, interval) in routine.cycle.enumerated() {
-      issues += intervalIssues(interval, slot: .cycle(index: index))
+    if let reason = rangeReason(routine.cycles.count, in: Limits.cyclesPerRoutine) {
+      issues.append(ValidationIssue(field: .cycles, reason: reason))
     }
-    if let reason = rangeReason(routine.cycle.count, in: Limits.intervalsPerCycle) {
-      issues.append(ValidationIssue(field: .cycleIntervals, reason: reason))
-    }
-    if let reason = rangeReason(routine.cycleCount, in: Limits.cycleCount) {
-      issues.append(ValidationIssue(field: .cycleCount, reason: reason))
+    for (cycleIndex, cycle) in routine.cycles.enumerated() {
+      issues += cycleIssues(cycle, at: cycleIndex)
     }
     if let cooldown = routine.cooldown {
       issues += intervalIssues(cooldown, slot: .cooldown)
+    }
+    return issues
+  }
+
+  private static func cycleIssues(_ cycle: CycleSpec, at position: Int) -> [ValidationIssue] {
+    var issues: [ValidationIssue] = []
+    if let name = cycle.name,
+      name.trimmingCharacters(in: .whitespacesAndNewlines).count > Limits.labelLength.upperBound
+    {
+      issues.append(ValidationIssue(field: .cycleName(cycle: position), reason: .tooLong))
+    }
+    for (index, interval) in cycle.intervals.enumerated() {
+      issues += intervalIssues(interval, slot: .cycle(cycle: position, index: index))
+    }
+    if let reason = rangeReason(cycle.intervals.count, in: Limits.intervalsPerCycle) {
+      issues.append(ValidationIssue(field: .cycleIntervals(cycle: position), reason: reason))
+    }
+    if let reason = rangeReason(cycle.repeatCount, in: Limits.repeatCount) {
+      issues.append(ValidationIssue(field: .cycleCount(cycle: position), reason: reason))
     }
     return issues
   }

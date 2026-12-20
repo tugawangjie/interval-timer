@@ -237,3 +237,182 @@ struct PersistenceTests {
     _ = try ModelContainer.routines(mode: .onDiskAt(url))
   }
 }
+
+@MainActor
+@Suite("Multi-cycle persistence")
+struct MultiCyclePersistenceTests {
+  private func makeStore() throws -> (ModelContainer, RoutineStore) {
+    let container = try ModelContainer.routines(mode: .inMemory)
+    return (container, RoutineStore(container: container))
+  }
+
+  @Test("A multi-cycle routine round trips with names, ids, repeats, and order")
+  func roundTrip() throws {
+    let (_, store) = try makeStore()
+    var spec = makeTwoCycleRoutine()
+    spec.cycles.append(makeCycle(nil, durations: [7], repeatCount: 99))
+    try store.save(spec)
+
+    #expect(try store.all() == [spec])
+  }
+
+  @Test("Reordering cycles and their intervals survives save and reload")
+  func reorder() throws {
+    let (container, store) = try makeStore()
+    var spec = makeTwoCycleRoutine()
+    spec.cycles.append(makeCycle("C", durations: [1, 2, 3], repeatCount: 4))
+    try store.save(spec)
+    spec.cycles.reverse()
+    spec.cycles[0].intervals.reverse()
+    spec.cycles[2].repeatCount = 9
+
+    try store.save(spec)
+    let reloaded = try RoutineStore(container: container).all()
+
+    #expect(reloaded == [spec])
+    #expect(reloaded.first?.cycles.map(\.name) == ["C", "B", "A"])
+  }
+
+  @Test("cycleCount stays the first cycle's repeat count")
+  func cycleCountMirrorsFirstCycle() throws {
+    let (container, store) = try makeStore()
+    var spec = makeTwoCycleRoutine()
+    try store.save(spec)
+    spec.cycles[0].repeatCount = 12
+    try store.save(spec)
+
+    let record = try #require(
+      try container.mainContext.fetch(FetchDescriptor<RoutineRecord>()).first)
+
+    #expect(record.cycleCount == 12)
+  }
+
+  @Test("Shrinking to fewer cycles leaves no orphan intervals")
+  func shrinkLeavesNoOrphans() throws {
+    let (container, store) = try makeStore()
+    var spec = makeTwoCycleRoutine()
+    try store.save(spec)
+    spec.cycles.removeLast()
+
+    try store.save(spec)
+
+    #expect(try store.all() == [spec])
+    #expect(try container.mainContext.fetchCount(FetchDescriptor<IntervalRecord>()) == 2 + 2)
+  }
+
+  @Test("Duplicate copies every cycle with fresh ids")
+  func duplicateCopiesAllCycles() throws {
+    let (_, store) = try makeStore()
+    let spec = makeTwoCycleRoutine()
+    try store.save(spec)
+
+    let copy = try store.duplicate(id: spec.id)
+
+    #expect(copy.cycles.count == 2)
+    #expect(copy.cycles.map(\.name) == ["A", "B"])
+    #expect(copy.cycles.map(\.repeatCount) == [5, 2])
+    #expect(copy.cycles.map { $0.intervals.map(\.label) } == [["A1", "A2"], ["B1", "B2", "B3"]])
+    #expect(Set(copy.cycles.map(\.id)).isDisjoint(with: spec.cycles.map(\.id)))
+    let oldIDs = Set(spec.cycles.flatMap { $0.intervals.map(\.id) })
+    #expect(Set(copy.cycles.flatMap { $0.intervals.map(\.id) }).isDisjoint(with: oldIDs))
+    #expect(copy.totalDuration == spec.totalDuration)
+    #expect(try store.all().first == copy)
+  }
+
+  @Test("Delete removes every cycle's intervals")
+  func deleteRemovesAll() throws {
+    let (container, store) = try makeStore()
+    let spec = makeTwoCycleRoutine()
+    try store.save(spec)
+
+    try store.delete(id: spec.id)
+
+    #expect(try container.mainContext.fetchCount(FetchDescriptor<IntervalRecord>()) == 0)
+  }
+
+  @Test("A routine whose cycles are all empty still round trips as a draft")
+  func emptyCyclesRoundTrip() throws {
+    let (_, store) = try makeStore()
+    let spec = RoutineSpec(name: "Draft", cycles: [makeCycle(durations: [], repeatCount: 3)])
+    try store.save(spec)
+
+    #expect(try store.all() == [spec])
+  }
+}
+
+@MainActor
+@Suite("Legacy store migration")
+struct LegacyStoreMigrationTests {
+  /// Copies the single-cycle fixture (see scripts/make_legacy_store_fixture.sh) to a temp file.
+  private func openLegacyStore() throws -> (URL, ModelContainer) {
+    let fixture = try #require(
+      Bundle.module.url(
+        forResource: "legacy-single-cycle", withExtension: "store", subdirectory: "Fixtures"))
+    let url = FileManager.default.temporaryDirectory
+      .appendingPathComponent("legacy-\(UUID().uuidString).store")
+    try FileManager.default.copyItem(at: fixture, to: url)
+    return (url, try ModelContainer.routines(mode: .onDiskAt(url)))
+  }
+
+  private func cleanUp(_ url: URL) {
+    for suffix in ["", "-shm", "-wal"] {
+      try? FileManager.default.removeItem(at: URL(fileURLWithPath: url.path + suffix))
+    }
+  }
+
+  private func uuid(_ n: Int) -> UUID {
+    let tail = String(repeating: "0", count: 12 - String(n).count) + String(n)
+    return UUID(uuidString: "00000000-0000-0000-0000-" + tail) ?? UUID()
+  }
+
+  @Test("A store written by the single-cycle schema opens and reads back as one-cycle routines")
+  func oldStoreReadsAsOneCycle() throws {
+    let (url, container) = try openLegacyStore()
+    defer { cleanUp(url) }
+
+    let routines = try RoutineStore(container: container).all()
+
+    #expect(routines.count == 3)
+    let sample = try #require(routines.first { $0.name == "Jump Rope HIIT" && $0.id == uuid(1) })
+    #expect(sample.cycles.count == 1)
+    #expect(sample.cycles[0].repeatCount == 8)
+    #expect(sample.cycles[0].name == nil)
+    #expect(sample.cycles[0].intervals.map(\.label) == ["Fast skip", "Rest"])
+    #expect(sample.cycles[0].intervals.map(\.id) == [uuid(12), uuid(13)])
+    #expect(sample.cycles[0].intervals.map(\.cue) == [.sound(.boxingBell), .sound(.chime)])
+    #expect(sample.warmup?.id == uuid(11))
+    #expect(sample.cooldown?.id == uuid(14))
+    #expect(sample.totalDuration == 660)
+    #expect(Validation.issues(for: sample).isEmpty)
+
+    let plain = try #require(routines.first { $0.id == uuid(2) })
+    #expect(plain.warmup == nil && plain.cooldown == nil)
+    #expect(plain.cycles.count == 1)
+    #expect(plain.cycles[0].repeatCount == 3)
+    #expect(plain.cycles[0].intervals.map(\.label) == ["A", "B", "C"])
+    #expect(plain.cycles[0].intervals.map(\.duration) == [30, 15, 5])
+  }
+
+  @Test("The migrated store keeps its seed marker and accepts multi-cycle saves")
+  func migratedStoreIsWritable() throws {
+    let (url, container) = try openLegacyStore()
+    defer { cleanUp(url) }
+    let store = RoutineStore(container: container)
+    try SampleSeeder.seedIfNeeded(container: container)
+    #expect(try store.all().count == 3)
+
+    // Upgrade an old routine to two cycles and add a brand new one.
+    var upgraded = try #require(try store.all().first { $0.id == uuid(1) })
+    upgraded.cycles.append(makeCycle("Finisher", durations: [10], repeatCount: 6))
+    try store.save(upgraded)
+    let fresh = makeTwoCycleRoutine()
+    try store.save(fresh)
+
+    let reopened = RoutineStore(container: try ModelContainer.routines(mode: .onDiskAt(url)))
+    let all = try reopened.all()
+    #expect(all.count == 4)
+    #expect(all.contains(upgraded))
+    #expect(all.contains(fresh))
+    #expect(all.first { $0.id == uuid(2) }?.cycles.count == 1)
+  }
+}

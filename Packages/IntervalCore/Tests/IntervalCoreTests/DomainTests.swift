@@ -53,7 +53,8 @@ struct DomainTests {
 
     let issues = fields(routine)
 
-    #expect(issues == expected.map { [ValidationIssue(field: .cycleCount, reason: $0)] } ?? [])
+    #expect(
+      issues == expected.map { [ValidationIssue(field: .cycleCount(cycle: 0), reason: $0)] } ?? [])
   }
 
   @Test(
@@ -94,7 +95,9 @@ struct DomainTests {
 
     let issues = fields(routine)
 
-    #expect(issues == expected.map { [ValidationIssue(field: .cycleIntervals, reason: $0)] } ?? [])
+    #expect(
+      issues == expected.map { [ValidationIssue(field: .cycleIntervals(cycle: 0), reason: $0)] }
+        ?? [])
   }
 
   @Test("Warmup and cooldown are validated only when present")
@@ -130,7 +133,7 @@ struct DomainTests {
         ValidationIssue(field: .interval(.warmup, .duration), reason: .belowMinimum),
         ValidationIssue(field: .interval(.cycle(index: 1), .label), reason: .empty),
         ValidationIssue(field: .interval(.cycle(index: 1), .duration), reason: .aboveMaximum),
-        ValidationIssue(field: .cycleCount, reason: .aboveMaximum),
+        ValidationIssue(field: .cycleCount(cycle: 0), reason: .aboveMaximum),
         ValidationIssue(field: .interval(.cooldown, .label), reason: .tooLong),
       ])
   }

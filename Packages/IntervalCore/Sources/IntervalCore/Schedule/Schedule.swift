@@ -32,8 +32,9 @@ public struct Schedule: Equatable, Sendable {
 
   /// Builds the schedule for a valid routine.
   ///
-  /// Step 0 is get-ready with no cue, then warmup if present, then
-  /// `cycleCount` copies of the cycle in order, then cooldown if present. `start` offsets are
+  /// Step 0 is get-ready with no cue, then warmup if present, then each cycle in order with
+  /// its own repeat count (all rounds of one cycle before the next cycle starts), then cooldown
+  /// if present. `start` offsets are
   /// cumulative from the beginning of get-ready. An invalid routine has unspecified output;
   /// callers validate first.
   public init(routine: RoutineSpec) {
@@ -56,11 +57,13 @@ public struct Schedule: Equatable, Sendable {
         kind: .warmup, label: warmup.label, cue: warmup.cue, duration: TimeInterval(warmup.duration)
       )
     }
-    for round in 0..<max(routine.cycleCount, 0) {
-      for (position, interval) in routine.cycle.enumerated() {
-        append(
-          kind: .cycle(round: round, position: position), label: interval.label,
-          cue: interval.cue, duration: TimeInterval(interval.duration))
+    for (cycleIndex, cycle) in routine.cycles.enumerated() {
+      for round in 0..<max(cycle.repeatCount, 0) {
+        for (position, interval) in cycle.intervals.enumerated() {
+          append(
+            kind: .cycle(cycle: cycleIndex, round: round, position: position),
+            label: interval.label, cue: interval.cue, duration: TimeInterval(interval.duration))
+        }
       }
     }
     if let cooldown = routine.cooldown {

@@ -26,6 +26,12 @@ public final class IntervalRecord {
   ///
   /// Warmup and cooldown records use 0.
   public var sortIndex: Int
+  /// Zero-based position of the owning cycle in ``RoutineSpec/cycles``.
+  ///
+  /// Warmup and cooldown records use 0. The default of 0 is what lets a store written before
+  /// multiple cycles open with a lightweight migration: every old cycle interval lands in
+  /// cycle 0 (ADR 0002).
+  public var cycleIndex: Int = 0
   /// Which part of the routine this interval is, as a ``Role`` raw value.
   public var roleRaw: Int
   /// The owning routine.
@@ -43,8 +49,9 @@ public final class IntervalRecord {
     case cooldown
   }
 
-  /// Creates a record from a spec in the given role and position.
-  public init(_ spec: IntervalSpec, role: Role, sortIndex: Int) {
+  /// Creates a record from a spec in the given role, cycle, and position.
+  public init(_ spec: IntervalSpec, role: Role, sortIndex: Int, cycleIndex: Int = 0) {
+    self.cycleIndex = cycleIndex
     self.roleRaw = role.rawValue
     self.id = spec.id
     self.label = spec.label

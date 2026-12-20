@@ -14,9 +14,13 @@
 public enum Limits {
   /// Allowed interval length in seconds: 1 second to 59:59.
   public static let duration: ClosedRange<Int> = 1...3599
-  /// Allowed number of cycle repetitions.
+  /// Allowed number of repetitions of one cycle (``CycleSpec/repeatCount``).
   public static let cycleCount: ClosedRange<Int> = 1...99
-  /// Allowed number of intervals inside the cycle.
+  /// Same range as ``cycleCount``, under the name the multi-cycle editor uses.
+  public static let repeatCount: ClosedRange<Int> = cycleCount
+  /// Allowed number of cycles in one routine (owner-requested addition, ADR 0002).
+  public static let cyclesPerRoutine: ClosedRange<Int> = 1...10
+  /// Allowed number of intervals inside each cycle.
   public static let intervalsPerCycle: ClosedRange<Int> = 1...20
   /// Allowed length in characters, after trimming, for interval labels and routine names.
   public static let labelLength: ClosedRange<Int> = 1...30

@@ -51,8 +51,13 @@ public final class RoutineStore: RoutineStoring {
     copy.name = String("\(source.name) copy".prefix(Limits.labelLength.upperBound))
     copy.warmup?.id = UUID()
     copy.cooldown?.id = UUID()
-    copy.cycle = copy.cycle.map {
-      IntervalSpec(label: $0.label, duration: $0.duration, cue: $0.cue)
+    copy.cycles = copy.cycles.map { cycle in
+      CycleSpec(
+        name: cycle.name,
+        intervals: cycle.intervals.map {
+          IntervalSpec(label: $0.label, duration: $0.duration, cue: $0.cue)
+        },
+        repeatCount: cycle.repeatCount)
     }
     try save(copy)
     return copy

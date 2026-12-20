@@ -24,7 +24,7 @@ public enum RoutineStoreError: Error, Equatable, Sendable {
 public protocol RoutineStoring: AnyObject {
   /// Returns every saved routine, most recently saved first.
   ///
-  /// Returns an empty array when nothing is saved. Intervals within each routine keep their order.
+  /// Returns an empty array when nothing is saved. Cycles and the intervals within each cycle keep their order.
   func all() throws -> [RoutineSpec]
 
   /// Inserts the routine, or replaces the saved routine with the same `id`.
@@ -35,7 +35,7 @@ public protocol RoutineStoring: AnyObject {
 
   /// Copies a routine under a new id and returns the copy.
   ///
-  /// The copy is named `"<name> copy"`, truncated to 30 characters, and has fresh interval ids.
+  /// The copy is named `"<name> copy"`, truncated to 30 characters, and has fresh ids for the routine, every cycle, and every interval.
   /// - Throws: ``RoutineStoreError/notFound(_:)`` when `id` is not saved.
   func duplicate(id: UUID) throws -> RoutineSpec
 

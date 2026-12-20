@@ -51,8 +51,9 @@ struct ScheduleTests {
 
     #expect(
       schedule.steps.map(\.kind) == [
-        .getReady, .warmup, .cycle(round: 0, position: 0), .cycle(round: 0, position: 1),
-        .cycle(round: 1, position: 0), .cycle(round: 1, position: 1), .cooldown,
+        .getReady, .warmup, .cycle(cycle: 0, round: 0, position: 0),
+        .cycle(cycle: 0, round: 0, position: 1),
+        .cycle(cycle: 0, round: 1, position: 0), .cycle(cycle: 0, round: 1, position: 1), .cooldown,
       ])
     #expect(schedule.steps[0].cue == nil)
     #expect(schedule.steps[1].cue == .sound(.bell))

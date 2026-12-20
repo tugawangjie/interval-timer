@@ -17,10 +17,15 @@ public struct ValidationIssue: Hashable, Sendable {
   public enum Slot: Hashable, Sendable {
     /// The optional warmup interval.
     case warmup
-    /// The cycle interval at this zero-based index in ``RoutineSpec/cycle``.
-    case cycle(index: Int)
+    /// The interval at zero-based `index` inside the cycle at zero-based position `cycle`
+    /// in ``RoutineSpec/cycles``.
+    case cycle(cycle: Int, index: Int)
     /// The optional cooldown interval.
     case cooldown
+
+    /// An interval of the first cycle. Shorthand for `.cycle(cycle: 0, index: index)`, kept so
+    /// single-cycle code reads as it did before multiple cycles.
+    public static func cycle(index: Int) -> Slot { .cycle(cycle: 0, index: index) }
   }
 
   /// Which part of an interval an issue refers to.
@@ -35,10 +40,15 @@ public struct ValidationIssue: Hashable, Sendable {
   public enum Field: Hashable, Sendable {
     /// The routine name.
     case name
-    /// The cycle repetition count.
-    case cycleCount
-    /// The number of intervals in the cycle as a whole (zero or too many).
-    case cycleIntervals
+    /// The number of cycles in the routine (zero or too many). See ``Limits/cyclesPerRoutine``.
+    case cycles
+    /// The optional name of the cycle at this zero-based position. Only ``Reason/tooLong``
+    /// is reported; a blank name means unnamed.
+    case cycleName(cycle: Int)
+    /// The repeat count of the cycle at this zero-based position.
+    case cycleCount(cycle: Int)
+    /// The number of intervals in the cycle at this zero-based position (zero or too many).
+    case cycleIntervals(cycle: Int)
     /// A field of one interval.
     case interval(Slot, IntervalField)
   }

@@ -19,6 +19,7 @@ let package = Package(
     .testTarget(
       name: "IntervalCoreTests",
       dependencies: ["IntervalCore"],
+      resources: [.copy("Fixtures")],
       swiftSettings: [.unsafeFlags(["-warnings-as-errors"])]
     ),
   ]

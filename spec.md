@@ -20,13 +20,17 @@ Version 1 is intentionally simple.
 
 ## DOMAIN MODEL
 
-- **Routine**: name, optional warmup interval, ordered list of cycle intervals (at least 1), cycle count, optional cooldown interval.
+- **Routine**: name, optional warmup interval, ordered list of cycles (1 to 10), optional cooldown interval.
+- **Cycle** *(owner-requested addition, see ADR 0002)*: optional name, ordered list of intervals (1 to 20), repeat count (1 to 99).
+  A cycle's duration is derived: the sum of its interval durations times its repeat count.
+  "Five minutes of a one-minute cycle" is a repeat count of 5.
 - **Interval**: label (1-30 characters), duration, cue.
 - **Cue**: exactly one of:
   - a built-in sound from the bundled library, or
   - a spoken announcement (text-to-speech of the interval label).
-- Limits *(default)*: duration 1s to 59:59, cycle count 1 to 99, up to 20 intervals per cycle.
-- Execution order: warmup (once), then cycle intervals repeated `cycleCount` times, then cooldown (once).
+- Limits *(default)*: duration 1s to 59:59, repeat count 1 to 99 per cycle, up to 20 intervals per cycle, up to 10 cycles per routine *(cycle limit is owner-requested, ADR 0002)*.
+- Execution order: warmup (once), then each cycle in order with its own repeat count (all rounds of one cycle before the next cycle starts), then cooldown (once).
+  A routine with one cycle behaves exactly as routines did before multiple cycles existed.
 
 ## ROUTINE LIBRARY
 
@@ -44,11 +48,13 @@ Version 1 is intentionally simple.
   When on, set label, duration, and cue.
 - Add, remove, and reorder (drag) cycle intervals.
   Edit label, duration, and cue per interval.
-- Set cycle count with a stepper.
+- Set the repeat count of a cycle with a stepper.
+- Add, remove, and reorder cycles, and optionally name them *(owner-requested, ADR 0002)*.
+  Each cycle shows its derived duration.
 - Show the live total duration.
 - Cue picker: choose "Sound" (pick from the library, tap to preview) or "Speak label".
 - New intervals default to the cue of the previous interval *(default)*.
-- The editor shows the full structure (warmup, cycle block, cooldown).
+- The editor shows the full structure (warmup, cycle blocks, cooldown).
   This structure is not shown during a run.
 - Save is disabled while any field is invalid, and invalid fields are highlighted.
 
@@ -103,7 +109,7 @@ Version 1 is intentionally simple.
 
 1. Building the sample routine in the editor and saving it shows "Jump Rope HIIT" with total 11:00 in the library, and it survives an app force-quit.
 2. The editor rejects a duration of 0s, a cycle count of 0 or 100, and an empty label, and Save stays disabled.
-3. Running a routine plays intervals in order: warmup once, cycle intervals N times, cooldown once, then the Done screen.
+3. Running a routine plays intervals in order: warmup once, each cycle's intervals as many times as its repeat count in cycle order, cooldown once, then the Done screen.
 4. Each interval's cue fires at its start: a sound interval plays only its sound, and a speak interval speaks only its label.
 5. The run screen shows the correct current label, mm:ss countdown, and next label at every point, including across cycle boundaries and into cooldown.
 6. Pausing for 30s and resuming continues from the same remaining time, and total workout time on the Done screen excludes the pause.

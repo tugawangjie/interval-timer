@@ -88,15 +88,25 @@ enum Cue: Codable, Hashable, Sendable { case sound(SoundID), speak }
 struct IntervalSpec: Codable, Hashable, Sendable, Identifiable { var id: UUID; var label: String; var duration: Int /* seconds */; var cue: Cue }
 struct RoutineSpec: Codable, Hashable, Sendable, Identifiable {
   var id: UUID; var name: String
-  var warmup: IntervalSpec?; var cycle: [IntervalSpec]; var cycleCount: Int; var cooldown: IntervalSpec?
+  var warmup: IntervalSpec?; var cycles: [CycleSpec]; var cooldown: IntervalSpec?
+}
+struct CycleSpec: Codable, Hashable, Sendable, Identifiable {
+  var id: UUID; var name: String?; var intervals: [IntervalSpec]; var repeatCount: Int
+  // roundDuration = sum of interval durations; duration = roundDuration * repeatCount
 }
 ```
 
+- Multiple cycles are an owner-requested addition (ADR 0002).
+  `RoutineSpec` keeps a single-cycle convenience: `init(... cycle:cycleCount: ...)` and the `cycle` / `cycleCount` accessors read and write cycle 0.
 - `Validation` returns a structured list of `ValidationIssue` (field path + reason), never a bool, so the editor can highlight specific fields.
-- Limits live in one place (`Limits.duration = 1...3599`, `Limits.cycleCount = 1...99`, `Limits.intervalsPerCycle = 1...20`, `Limits.labelLength = 1...30`).
+  Field paths carry the cycle index: `.cycles` (cycle count), `.cycleName(cycle:)`, `.cycleIntervals(cycle:)`, `.cycleCount(cycle:)`, and `.interval(.cycle(cycle:index:), .label | .duration)`.
+  `Slot.cycle(index:)` is shorthand for cycle 0.
+  Issues come in editor order: name, warmup, cycles, then per cycle name, intervals, interval count, repeat count, then cooldown.
+- Limits live in one place (`Limits.duration = 1...3599`, `Limits.repeatCount = 1...99` (alias `cycleCount`), `Limits.intervalsPerCycle = 1...20`, `Limits.cyclesPerRoutine = 1...10`, `Limits.labelLength = 1...30`).
+- Cycle names are optional; a blank name means unnamed and only a name over 30 characters is invalid.
 - Labels are trimmed before validation; an all-whitespace label is empty.
 - Routine name follows the same 1-30 character rule *(plan default, spec is silent)*.
-- `RoutineSpec.totalDuration` excludes the get-ready countdown.
+- `RoutineSpec.totalDuration` excludes the get-ready countdown and sums the warmup, every cycle's `duration`, and the cooldown.
 - `DurationFormatter` produces `m:ss` / `mm:ss` strings used by every screen.
 
 ### 4.3 Schedule (IntervalCore/Schedule)
@@ -104,14 +114,15 @@ struct RoutineSpec: Codable, Hashable, Sendable, Identifiable {
 `Schedule(routine:)` flattens a routine into `[Step]`:
 
 ```swift
-struct Step: Equatable, Sendable { let index: Int; let kind: Kind /* getReady, warmup, cycle(round: Int, position: Int), cooldown */
+struct Step: Equatable, Sendable { let index: Int; let kind: Kind /* getReady, warmup, cycle(cycle: Int, round: Int, position: Int), cooldown */
   let label: String; let cue: Cue?; let start: TimeInterval; let duration: TimeInterval }
 ```
 
 - Step 0 is always the 3-second get-ready step with `cue == nil`.
-- Then warmup (if any), then `cycleCount` copies of the cycle, then cooldown (if any).
+- Then warmup (if any), then each cycle in order with `repeatCount` rounds (all rounds of a cycle before the next cycle), then cooldown (if any).
 - `start` offsets are cumulative from the beginning of the get-ready step.
 - `nextLabel(after:)` returns the next step's label, or `"Finish"` after the last step.
+  It is unaware of cycles, so the label after the last interval of one cycle is the first interval of the next.
 
 ### 4.4 Workout engine (IntervalCore/Engine)
 
@@ -145,10 +156,16 @@ enum WorkoutEvent: Equatable { case stepStarted(Step), finished }
 
 ### 4.5 Persistence (IntervalCore/Persistence)
 
-- SwiftData `@Model` classes: `RoutineRecord` with ordered `IntervalRecord` children (explicit `sortIndex`, since SwiftData relationships are unordered), plus optional warmup/cooldown records.
+- SwiftData `@Model` classes: `RoutineRecord` with ordered `IntervalRecord` children (explicit `cycleIndex` and `sortIndex`, since SwiftData relationships are unordered), plus optional warmup/cooldown records.
+  Per-cycle data that is not an interval (id, name, repeat count) is stored as JSON in `RoutineRecord.cycleMetaData`.
+  `RoutineRecord.cycleCount` is kept and always equals cycle 0's repeat count.
+- Migration (ADR 0002): `IntervalRecord.cycleIndex` (default 0) and `RoutineRecord.cycleMetaData` (optional) are additive, so SwiftData migrates an existing store lightweight with no data loss.
+  A record without `cycleMetaData` reads back as one cycle using `cycleCount`.
+  A test opens a fixture written by the previous schema (`scripts/make_legacy_store_fixture.sh`).
 - `RoutineRecord.spec` / `RoutineRecord.apply(_ spec:)` convert between records and `RoutineSpec`.
   Views and the editor work on `RoutineSpec` drafts; only the library store touches records.
 - `RoutineStore` (`@MainActor`) offers `all()`, `save(_:)`, `duplicate(id:)`, `delete(id:)`.
+  Duplicating copies every cycle with fresh ids.
   Duplicates get the name `"<name> copy"`, truncated to 30 characters.
 - `SampleSeeder` inserts "Jump Rope HIIT" once, on first launch only, tracked with a flag so deleting it does not resurrect it.
   Sample cues *(plan default)*: warmup and cooldown speak their label, Fast skip uses `boxingBell`, Rest uses `chime`.
@@ -201,7 +218,7 @@ struct WorkoutActivityAttributes: ActivityAttributes {
 
 - **Library**: `NavigationStack` list of routines (name + formatted total), swipe actions for Duplicate and Delete (Delete confirms), toolbar "+" to create, tap row to open a detail sheet with Start and Edit *(plan default for navigation; spec only requires the actions to exist)*.
   Empty state uses `ContentUnavailableView` with a "Create Routine" button.
-- **Editor**: `Form` with sections Name, Warmup (toggle + fields), Cycle (reorderable list + Add Interval + cycle stepper), Cooldown (toggle + fields), and a footer showing live total.
+- **Editor**: `Form` with sections Name, Warmup (toggle + fields), one section per cycle (reorderable list + Add Interval + repeat stepper + derived duration; cycles can be added, removed, and reordered, ADR 0002), Cooldown (toggle + fields), and a footer showing live total.
   Duration input is a minutes/seconds wheel picker.
   Cue picker is a segmented control (Sound / Speak label) plus a sound list with tap-to-preview.
   Save is disabled while `Validation` reports issues; offending fields show a red caption.

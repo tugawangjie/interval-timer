@@ -30,3 +30,32 @@ func makeSampleRoutine() -> RoutineSpec {
 func makeValidRoutine() -> RoutineSpec {
   RoutineSpec(name: "Routine", cycle: [makeInterval()], cycleCount: 1)
 }
+
+func makeCycle(
+  _ name: String? = nil, durations: [Int] = [30, 30], repeatCount: Int = 5
+) -> CycleSpec {
+  CycleSpec(
+    name: name,
+    intervals: durations.enumerated().map { makeInterval("I\($0)", duration: $1) },
+    repeatCount: repeatCount)
+}
+
+/// Warmup 60, Cycle A = 5 x [30, 30], Cycle B = 2 x [20, 10, 10], cooldown 30.
+func makeTwoCycleRoutine(warmup: Bool = true, cooldown: Bool = true) -> RoutineSpec {
+  RoutineSpec(
+    name: "Two blocks",
+    warmup: warmup ? makeInterval("Warmup", duration: 60) : nil,
+    cycles: [
+      CycleSpec(
+        name: "A",
+        intervals: [makeInterval("A1", duration: 30), makeInterval("A2", duration: 30)],
+        repeatCount: 5),
+      CycleSpec(
+        name: "B",
+        intervals: [
+          makeInterval("B1", duration: 20), makeInterval("B2", duration: 10),
+          makeInterval("B3", duration: 10),
+        ], repeatCount: 2),
+    ],
+    cooldown: cooldown ? makeInterval("Cooldown", duration: 30) : nil)
+}

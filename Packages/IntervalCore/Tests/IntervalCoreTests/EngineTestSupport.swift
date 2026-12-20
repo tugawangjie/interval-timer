@@ -22,7 +22,7 @@ enum EngineFixtures {
     for (offset, interval) in intervals.enumerated() {
       steps.append(
         Step(
-          index: offset + 1, kind: .cycle(round: 0, position: offset), label: interval.0,
+          index: offset + 1, kind: .cycle(cycle: 0, round: 0, position: offset), label: interval.0,
           cue: .speak, start: start, duration: interval.1))
       start += interval.1
     }
@@ -40,7 +40,8 @@ enum EngineFixtures {
       for (position, entry) in [("Fast skip", 40.0), ("Rest", 20.0)].enumerated() {
         steps.append(
           Step(
-            index: steps.count, kind: .cycle(round: round, position: position), label: entry.0,
+            index: steps.count, kind: .cycle(cycle: 0, round: round, position: position),
+            label: entry.0,
             cue: .speak, start: start, duration: entry.1))
         start += entry.1
       }

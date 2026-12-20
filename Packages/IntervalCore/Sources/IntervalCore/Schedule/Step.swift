@@ -20,8 +20,10 @@ public struct Step: Equatable, Sendable {
     case getReady
     /// The warmup interval.
     case warmup
-    /// A cycle interval. Both `round` and `position` are zero-based.
-    case cycle(round: Int, position: Int)
+    /// An interval of a cycle. `cycle` is the zero-based index in ``RoutineSpec/cycles``,
+    /// `round` the zero-based repetition of that cycle, and `position` the zero-based interval
+    /// inside the round.
+    case cycle(cycle: Int, round: Int, position: Int)
     /// The cooldown interval.
     case cooldown
   }
