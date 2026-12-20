@@ -57,13 +57,13 @@ final class EditorTests: ITUITestCase {
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: wait))
     XCTAssertEqual(library.rowName(0).label, "Jump Rope HIIT")
-    XCTAssertEqual(library.rowTotal(0).label, "11:00")
+    XCTAssertEqual(library.rowTotal(0).label, "Total 11:00")
 
     relaunch()
 
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: wait))
     XCTAssertEqual(library.rowName(0).label, "Jump Rope HIIT")
-    XCTAssertEqual(library.rowTotal(0).label, "11:00")
+    XCTAssertEqual(library.rowTotal(0).label, "Total 11:00")
   }
 
   @MainActor
