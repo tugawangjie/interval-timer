@@ -1,5 +1,12 @@
-// Purpose: temporary home screen so the app launches and UI tests have something to find.
-// Implements: plan.md section 4.8 (Library); replaced by the real library in task T10.
+//
+//  PlaceholderScreen.swift
+//  IntervalTimer
+//
+//  Purpose: Temporary home screen until the library lands (T10).
+//  Owner: T01 Scaffold (plan.md 3)
+//  Depends on: none
+//  Must not import: n/a
+//
 
 import IntervalCore
 import SwiftUI

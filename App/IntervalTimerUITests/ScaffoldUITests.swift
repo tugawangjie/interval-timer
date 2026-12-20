@@ -1,5 +1,12 @@
-// Purpose: smoke UI test proving the app launches under `make test-ui`.
-// Implements: plan.md section 5.1 and 5.3 (UI test layer).
+//
+//  ScaffoldUITests.swift
+//  IntervalTimerUITests
+//
+//  Purpose: Proves the app launches in the UI test layer.
+//  Owner: T01 Scaffold (plan.md 3)
+//  Depends on: PlaceholderScreen
+//  Must not import: n/a
+//
 
 import XCTest
 

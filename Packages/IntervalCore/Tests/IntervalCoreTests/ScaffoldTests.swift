@@ -1,5 +1,12 @@
-// Purpose: smoke test proving the core test layer runs under `make test-core`.
-// Implements: plan.md section 5.1 (core unit tests layer).
+//
+//  ScaffoldTests.swift
+//  IntervalCoreTests
+//
+//  Purpose: Proves the core test layer runs.
+//  Owner: T01 Scaffold (plan.md 3)
+//  Depends on: IntervalCoreInfo
+//  Must not import: n/a
+//
 
 import Testing
 

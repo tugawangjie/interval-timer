@@ -1,5 +1,12 @@
-// Purpose: module anchor for IntervalCore so the package builds before real types land.
-// Implements: plan.md section 4.1 (IntervalCore is the logic layer, no platform imports).
+//
+//  IntervalCore.swift
+//  IntervalCore
+//
+//  Purpose: Anchors the IntervalCore module and exposes its name.
+//  Owner: T01 Scaffold (plan.md 3)
+//  Depends on: none
+//  Must not import: UIKit, SwiftUI, AVFoundation
+//
 
 /// Namespace for package-level constants.
 public enum IntervalCoreInfo {

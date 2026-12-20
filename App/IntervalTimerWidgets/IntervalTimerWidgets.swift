@@ -1,5 +1,12 @@
-// Purpose: widget extension entry point; placeholder until the Live Activity UI lands (task T08).
-// Implements: plan.md section 4.7 (Live Activity widget extension).
+//
+//  IntervalTimerWidgets.swift
+//  IntervalTimerWidgets
+//
+//  Purpose: Widget extension entry point, placeholder until T08.
+//  Owner: T01 Scaffold (plan.md 3)
+//  Depends on: WidgetKit
+//  Must not import: n/a
+//
 
 import SwiftUI
 import WidgetKit
