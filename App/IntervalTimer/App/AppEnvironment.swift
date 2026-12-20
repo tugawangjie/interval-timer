@@ -58,7 +58,6 @@ public struct AppEnvironment {
   /// `-uiTesting`, and seeds the `-fixture` routine.
   /// The store lives at `-storeURL` when given, in memory under `-uiTesting` without one, and in the
   /// default on-disk location otherwise. The sample routine is seeded once unless `-skipSample`.
-  /// - Note: The idle timer is still a stub until the run feature (T12) lands.
   public static func make(launchOptions: LaunchOptions) -> AppEnvironment {
     if launchOptions.isUITesting {
       TestHooks.disableAnimations()
@@ -77,7 +76,7 @@ public struct AppEnvironment {
       routineStore: store,
       cuePlayer: hooks.cuePlayer ?? AudioCueService(),
       liveActivity: hooks.liveActivity ?? ActivityKitController(),
-      idleTimer: StubIdleTimerController(),
+      idleTimer: UIKitIdleTimerController(),
       testHooks: hooks
     )
   }
