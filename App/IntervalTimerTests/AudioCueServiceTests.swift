@@ -190,6 +190,20 @@ struct AudioCueServiceTests {
     #expect(calls == 0)
   }
 
+  @Test("An interruption ending reactivates the session and restarts keep-alive")
+  func interruptionEndedRestoresSession() throws {
+    let h = Harness()
+    try h.service.prepare()
+    let start = h.log.events.count
+
+    h.service.handleInterruption(typeRawValue: AVAudioSession.InterruptionType.ended.rawValue)
+
+    #expect(
+      h.events(since: start) == [
+        .setCategory(.playback, mix), .setActive(true, []), .keepAliveStopped, .keepAliveStarted,
+      ])
+  }
+
   @Test("An interruption clears ducking so a late completion is ignored")
   func interruptionResetsCueState() throws {
     let h = Harness()

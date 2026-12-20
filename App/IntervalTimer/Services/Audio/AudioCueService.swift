@@ -116,13 +116,30 @@ final class AudioCueService: CuePlaying {
   }
 
   /// Handles a raw `AVAudioSession.InterruptionType` value from a notification.
+  ///
+  /// A beginning interruption abandons in-flight cues and calls ``onInterruption``. An ending one
+  /// does not resume the workout, but it does reactivate the session and restart keep-alive,
+  /// because the system stopped both and a locked app would otherwise be suspended once the user
+  /// resumes (AC 8).
   func handleInterruption(typeRawValue: UInt?) {
-    guard let typeRawValue, AVAudioSession.InterruptionType(rawValue: typeRawValue) == .began
+    guard let typeRawValue, let type = AVAudioSession.InterruptionType(rawValue: typeRawValue)
     else { return }
-    // The system has already stopped our audio, so completions may never arrive.
-    epoch += 1
-    activeCueCount = 0
-    onInterruption?()
+    switch type {
+    case .began:
+      // The system has already stopped our audio, so completions may never arrive.
+      epoch += 1
+      activeCueCount = 0
+      onInterruption?()
+    case .ended:
+      guard isPrepared else { return }
+      // Drop any ducking left over from a cue the interruption cut short.
+      try? session.setCategory(.playback, options: [.mixWithOthers])
+      try? session.setActive(true, options: [])
+      keepAlive?.stop()
+      keepAlive?.start()
+    @unknown default:
+      break
+    }
   }
 
   private func playSound(named name: String) {
