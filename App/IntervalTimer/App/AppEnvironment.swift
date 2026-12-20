@@ -10,6 +10,7 @@
 
 import Foundation
 import IntervalCore
+import SwiftData
 
 /// The services a feature may use, chosen once at launch.
 ///
@@ -55,9 +56,9 @@ public struct AppEnvironment {
   /// Applies the test hooks of plan.md 4.9: deletes the store file on `-resetStore`, swaps in
   /// recording fakes for `-cueLog` and `-fakeLiveActivity`, disables animations under
   /// `-uiTesting`, and seeds the `-fixture` routine.
-  /// - Note: The store, audio, and Live Activity services are stubs until the owning tasks land;
-  ///   the coordinator swaps in the real ones (`AudioCueService`, `ActivityKitController`,
-  ///   `RoutineStore`) and the store must then honor `storeURL`, `resetStore`, and `skipSample`.
+  /// The store lives at `-storeURL` when given, in memory under `-uiTesting` without one, and in the
+  /// default on-disk location otherwise. The sample routine is seeded once unless `-skipSample`.
+  /// - Note: The idle timer is still a stub until the run feature (T12) lands.
   public static func make(launchOptions: LaunchOptions) -> AppEnvironment {
     if launchOptions.isUITesting {
       TestHooks.disableAnimations()
@@ -66,7 +67,7 @@ public struct AppEnvironment {
       try? FileManager.default.removeItem(at: storeURL)
     }
     let hooks = TestHooks(options: launchOptions)
-    let store = StubRoutineStore()
+    let store = makeStore(for: launchOptions)
     if let name = launchOptions.fixture, let fixture = FixtureRoutines.routine(named: name) {
       try? store.save(fixture)
     }
@@ -74,10 +75,34 @@ public struct AppEnvironment {
       launchOptions: launchOptions,
       clock: SystemClock(),
       routineStore: store,
-      cuePlayer: hooks.cuePlayer ?? StubCuePlayer(),
-      liveActivity: hooks.liveActivity ?? StubLiveActivityController(),
+      cuePlayer: hooks.cuePlayer ?? AudioCueService(),
+      liveActivity: hooks.liveActivity ?? ActivityKitController(),
       idleTimer: StubIdleTimerController(),
       testHooks: hooks
     )
+  }
+
+  /// Builds the routine store for the launch options, falling back to memory if the file store fails.
+  private static func makeStore(for options: LaunchOptions) -> RoutineStore {
+    let mode: PersistenceMode =
+      options.storeURL.map { .onDiskAt($0) } ?? (options.isUITesting ? .inMemory : .onDisk)
+    guard let container = try? ModelContainer.routines(mode: mode) else {
+      // An unreadable store file must not stop the app from launching.
+      return makeMemoryStore(skipSample: options.skipSample)
+    }
+    if !options.skipSample {
+      try? SampleSeeder.seedIfNeeded(container: container)
+    }
+    return RoutineStore(container: container)
+  }
+
+  private static func makeMemoryStore(skipSample: Bool) -> RoutineStore {
+    guard let container = try? ModelContainer.routines(mode: .inMemory) else {
+      fatalError("In-memory SwiftData container could not be created")
+    }
+    if !skipSample {
+      try? SampleSeeder.seedIfNeeded(container: container)
+    }
+    return RoutineStore(container: container)
   }
 }
