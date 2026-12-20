@@ -19,7 +19,7 @@ struct IntervalTimerApp: App {
 
   var body: some Scene {
     WindowGroup {
-      LibraryView(store: environment.routineStore)
+      LibraryView(store: environment.routineStore, cuePlayer: environment.cuePlayer)
         .overlay(alignment: .topLeading) { TestHooksOverlay(hooks: environment.testHooks) }
     }
   }

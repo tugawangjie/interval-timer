@@ -4,7 +4,7 @@
 //
 //  Purpose: Home screen listing saved routines with create, duplicate, delete, and open actions.
 //  Owner: T10 Library feature (plan.md 4.8)
-//  Depends on: LibraryViewModel, RoutineStoring, AccessibilityID
+//  Depends on: LibraryViewModel, EditorView, RoutineStoring, AccessibilityID
 //  Must not import: n/a
 //
 
@@ -17,6 +17,8 @@ struct LibraryView: View {
   @State private var detail: RoutineSpec?
   @State private var editor: EditorRequest?
   @State private var running: RoutineSpec?
+  private let store: any RoutineStoring
+  private let cuePlayer: any CuePlaying
 
   /// What the editor sheet opens with.
   private struct EditorRequest: Identifiable {
@@ -25,8 +27,10 @@ struct LibraryView: View {
     let routine: RoutineSpec?
   }
 
-  /// Creates the library over a store.
-  init(store: any RoutineStoring) {
+  /// Creates the library over a store; the cue player lets the editor preview sounds.
+  init(store: any RoutineStoring, cuePlayer: any CuePlaying) {
+    self.store = store
+    self.cuePlayer = cuePlayer
     _viewModel = State(initialValue: LibraryViewModel(store: store))
   }
 
@@ -56,7 +60,9 @@ struct LibraryView: View {
         onClose: { detail = nil })
     }
     .sheet(item: $editor, onDismiss: viewModel.reload) { request in
-      PlaceholderEditorView(routine: request.routine)
+      EditorView(
+        viewModel: EditorViewModel(routine: request.routine, store: store, cuePlayer: cuePlayer)
+      ) { _ in editor = nil }
     }
     .fullScreenCover(item: $running, onDismiss: viewModel.reload) { routine in
       PlaceholderRunView(routine: routine)
