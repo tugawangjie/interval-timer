@@ -41,22 +41,22 @@ Exact dependencies are on each card; the drawing is a summary.
 
 | ID | Task | Wave | Depends on | Status |
 | --- | --- | --- | --- | --- |
-| T01 | Project scaffold and tooling | 0 | - | todo |
-| T02 | Shared contracts and test hooks skeleton | 0 | T01 | todo |
-| T03 | Domain model, validation, schedule | 1 | T02 | todo |
-| T04 | Workout engine | 1 | T02 | todo |
-| T05 | Audio cue service and device spike | 1 | T02 | todo |
-| T06 | Bundled sound assets | 1 | T02 | todo |
-| T07 | Persistence and sample seeding | 1 | T02 | todo |
-| T08 | Live Activity widget and controller | 1 | T02 | todo |
-| T09 | UI test infrastructure and launch hooks | 1 | T02 | todo |
-| T10 | Library feature | 2 | T03, T07, T09 | todo |
-| T11 | Editor feature | 2 | T03, T06, T07, T09 | todo |
-| T12 | Run feature | 2 | T03, T04, T05, T08, T09 | todo |
-| T13 | End-to-end acceptance UI suite | 3 | T10, T11, T12 | todo |
-| T14 | Continuous integration | 3 | T10, T11, T12 | todo |
-| T15 | Device verification and visual polish | 4 | T13 | todo |
-| T16 | Final review gate | 4 | T13, T14, T15 | todo |
+| T01 | Project scaffold and tooling | 0 | - | done |
+| T02 | Shared contracts and test hooks skeleton | 0 | T01 | done |
+| T03 | Domain model, validation, schedule | 1 | T02 | done |
+| T04 | Workout engine | 1 | T02 | done |
+| T05 | Audio cue service and device spike | 1 | T02 | done (code and tests; the device spike is still pending, see Human follow-ups) |
+| T06 | Bundled sound assets | 1 | T02 | done |
+| T07 | Persistence and sample seeding | 1 | T02 | done |
+| T08 | Live Activity widget and controller | 1 | T02 | done |
+| T09 | UI test infrastructure and launch hooks | 1 | T02 | done |
+| T10 | Library feature | 2 | T03, T07, T09 | done |
+| T11 | Editor feature | 2 | T03, T06, T07, T09 | done |
+| T12 | Run feature | 2 | T03, T04, T05, T08, T09 | done |
+| T13 | End-to-end acceptance UI suite | 3 | T10, T11, T12 | done |
+| T14 | Continuous integration | 3 | T10, T11, T12 | done |
+| T15 | Device verification and visual polish | 4 | T13 | in progress: checklist written in `docs/device-checklist.md`; needs a human with a physical iPhone to run it and fill in results |
+| T16 | Final review gate | 4 | T13, T14, T15 | in progress: code review done and fixes merged, README updated; needs T15 results, a green `make test-ui-repeat` and CI run, and sign-off |
 
 ---
 
@@ -334,6 +334,17 @@ Every feature task also owns its own UI tests and must view its screens in the s
 **Done when**: a pushed branch shows a green run; a deliberately failing test turns it red (then revert).
 
 ---
+
+## Human follow-ups
+
+Things automation cannot do; each is a prerequisite for closing T15 and T16.
+
+- Run the device audio spike in `docs/audio-spike.md` on a physical iPhone and record which ducking approach works.
+- Listen to all 8 bundled sounds and the finish sound, and judge whether the synthesized set is acceptable or should be replaced.
+- Check the Live Activity visually on the lock screen and Dynamic Island, in running, paused, finish, and stop states.
+- Do the visual polish pass at XXL Dynamic Type and in dark mode on small and large iPhones.
+- Review CI speed: the UI suite takes about 15 minutes; decide whether to shard it or trim the repeat run.
+- Work through `docs/device-checklist.md`, fill in every result, then sign off T16.
 
 ## Wave 4 - Verification and release readiness
 
