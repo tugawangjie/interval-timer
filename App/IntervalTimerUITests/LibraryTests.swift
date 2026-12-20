@@ -38,7 +38,7 @@ final class LibraryTests: ITUITestCase {
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.row(0).waitForExistence(timeout: 5))
 
-    revealSwipeActions(of: library.row(0))
+    library.revealSwipeActions(ofRow: 0)
     element(.libraryDuplicate).tap()
 
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: 5))
@@ -52,12 +52,12 @@ final class LibraryTests: ITUITestCase {
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.row(0).waitForExistence(timeout: 5))
 
-    revealSwipeActions(of: library.row(0))
+    library.revealSwipeActions(ofRow: 0)
     element(.libraryDelete).tap()
     element(.libraryDeleteCancel).tap()
     XCTAssertTrue(library.row(0).exists)
 
-    revealSwipeActions(of: library.row(0))
+    library.revealSwipeActions(ofRow: 0)
     element(.libraryDelete).tap()
     element(.libraryDeleteConfirm).tap()
     XCTAssertTrue(library.isShowingEmptyState())
@@ -68,7 +68,7 @@ final class LibraryTests: ITUITestCase {
     launch(ITLaunchOptions(skipSample: false))
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.row(0).waitForExistence(timeout: 5))
-    revealSwipeActions(of: library.row(0))
+    library.revealSwipeActions(ofRow: 0)
     element(.libraryDelete).tap()
     element(.libraryDeleteConfirm).tap()
     XCTAssertTrue(library.isShowingEmptyState())
@@ -90,10 +90,19 @@ final class LibraryTests: ITUITestCase {
     XCTAssertTrue(element(.libraryDetailEdit).exists)
   }
 
-  /// Swipes a row and waits until its trailing actions are on screen.
   @MainActor
-  private func revealSwipeActions(of row: XCUIElement) {
-    row.swipeLeft()
-    XCTAssertTrue(element(.libraryDelete).waitForExistence(timeout: 5))
+  func testDetailSheetStartIsHittableAtLargestTextSize() {
+    launch(
+      ITLaunchOptions(
+        skipSample: false, contentSizeCategory: "UICTContentSizeCategoryAccessibilityXXXL"))
+    let library = LibraryScreen(app: app)
+    XCTAssertTrue(library.row(0).waitForExistence(timeout: 5))
+
+    library.openDetail(row: 0)
+
+    let start = element(.libraryDetailStart)
+    XCTAssertTrue(start.waitForExistence(timeout: 5))
+    XCTAssertTrue(start.isHittable)
+    XCTAssertTrue(element(.libraryDetailEdit).isHittable)
   }
 }
