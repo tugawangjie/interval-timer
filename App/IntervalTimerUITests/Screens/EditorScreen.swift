@@ -18,7 +18,10 @@ struct EditorScreen {
   /// The routine name field.
   var nameField: XCUIElement { find(.editorName) }
   /// The Save button.
-  var saveButton: XCUIElement { find(.editorSave) }
+  var saveButton: XCUIElement {
+    // The toolbar wraps the button in a same-named container whose enabled state never changes.
+    app.buttons.matching(identifier: AccessibilityID.editorSave.identifier).firstMatch
+  }
   /// The live total duration text.
   var total: XCUIElement { find(.editorTotal) }
 
@@ -26,33 +29,33 @@ struct EditorScreen {
   func setName(_ name: String) { replaceText(of: nameField, with: name) }
 
   /// Turns the warmup toggle to the given state.
-  func setWarmup(enabled: Bool) { setToggle(find(.editorWarmupToggle), to: enabled) }
+  func setWarmup(enabled: Bool) { setToggle(reveal(.editorWarmupToggle), to: enabled) }
 
   /// Turns the cooldown toggle to the given state.
-  func setCooldown(enabled: Bool) { setToggle(find(.editorCooldownToggle), to: enabled) }
+  func setCooldown(enabled: Bool) { setToggle(reveal(.editorCooldownToggle), to: enabled) }
 
   /// Sets an interval's label.
   func setLabel(_ label: String, for slot: AccessibilityID.Slot) {
-    replaceText(of: find(.editorInterval(slot, .label)), with: label)
+    replaceText(of: reveal(.editorInterval(slot, .label)), with: label)
   }
 
   /// Sets an interval's duration through its minutes and seconds wheels.
   func setDuration(minutes: Int, seconds: Int, for slot: AccessibilityID.Slot) {
-    find(.editorInterval(slot, .minutes)).adjust(toPickerWheelValue: String(minutes))
-    find(.editorInterval(slot, .seconds)).adjust(toPickerWheelValue: String(seconds))
+    wheel(.editorInterval(slot, .minutes)).adjust(toPickerWheelValue: String(minutes))
+    wheel(.editorInterval(slot, .seconds)).adjust(toPickerWheelValue: String(seconds))
   }
 
   /// Adds a cycle interval.
-  func tapAddInterval() { find(.editorAddInterval).tap() }
+  func tapAddInterval() { reveal(.editorAddInterval).tap() }
 
   /// Removes the cycle interval at an index.
   func removeInterval(_ index: Int) {
-    find(.editorInterval(.cycle(index: index), .remove)).tap()
+    reveal(.editorInterval(.cycle(index: index), .remove)).tap()
   }
 
   /// Taps the cycle count stepper's increment button.
   func incrementCycleCount() {
-    find(.editorCycleCountStepper).buttons.element(boundBy: 1).tap()
+    reveal(.editorCycleCountStepper).buttons.element(boundBy: 1).tap()
   }
 
   /// The text of the validation caption under an interval, if shown.
@@ -62,11 +65,18 @@ struct EditorScreen {
 
   /// Opens the cue picker for an interval.
   func openCuePicker(for slot: AccessibilityID.Slot) {
-    find(.editorInterval(slot, .cue)).tap()
+    reveal(.editorInterval(slot, .cue)).tap()
   }
 
   /// Picks a bundled sound in the cue picker.
   func chooseSound(_ rawValue: String) { find(.cuePickerSound(rawValue)).tap() }
+
+  /// Waits until the Save button is enabled or disabled, returning whether it got there.
+  func waitForSave(enabled: Bool, timeout: TimeInterval = 5) -> Bool {
+    let predicate = NSPredicate(format: "isEnabled == %@", NSNumber(value: enabled))
+    let expectation = XCTNSPredicateExpectation(predicate: predicate, object: saveButton)
+    return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+  }
 
   /// Taps Save.
   func tapSave() { saveButton.tap() }
@@ -77,8 +87,17 @@ struct EditorScreen {
   /// Confirms discarding changes.
   func confirmDiscard() { find(.editorDiscardConfirm).tap() }
 
+  /// The wheel inside a picker; SwiftUI puts the identifier on the picker container.
+  private func wheel(_ id: AccessibilityID) -> XCUIElement {
+    let element = reveal(id)
+    return element.elementType == .pickerWheel ? element : element.pickerWheels.firstMatch
+  }
+
   private func setToggle(_ toggle: XCUIElement, to enabled: Bool) {
-    if (toggle.value as? String == "1") != enabled { toggle.tap() }
+    if (toggle.value as? String == "1") != enabled {
+      // The row is the element; only the switch at its trailing edge toggles it.
+      toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+    }
   }
 
   private func replaceText(of field: XCUIElement, with text: String) {
@@ -91,5 +110,23 @@ struct EditorScreen {
 
   private func find(_ id: AccessibilityID) -> XCUIElement {
     app.descendants(matching: .any).matching(identifier: id.identifier).firstMatch
+  }
+
+  /// The element with this identifier after scrolling the form until it is on screen.
+  ///
+  /// The form is lazy, so rows far from the viewport do not exist until scrolled near.
+  /// Drags start at the right edge so they never land on a picker wheel.
+  func reveal(_ id: AccessibilityID) -> XCUIElement {
+    let element = find(id)
+    var attempts = 0
+    while !(element.exists && element.isHittable) && attempts < 30 {
+      let scrollingDown = attempts < 12
+      let from = CGVector(dx: 0.99, dy: scrollingDown ? 0.7 : 0.35)
+      let to = CGVector(dx: 0.99, dy: scrollingDown ? 0.35 : 0.7)
+      app.coordinate(withNormalizedOffset: from).press(
+        forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
+      attempts += 1
+    }
+    return element
   }
 }
