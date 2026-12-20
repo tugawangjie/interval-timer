@@ -4,7 +4,7 @@
 //
 //  Purpose: App entry point.
 //  Owner: T01 Scaffold (plan.md 3)
-//  Depends on: PlaceholderScreen, AppEnvironment, TestHooksOverlay
+//  Depends on: LibraryView, AppEnvironment, TestHooksOverlay
 //  Must not import: n/a
 //
 
@@ -19,7 +19,7 @@ struct IntervalTimerApp: App {
 
   var body: some Scene {
     WindowGroup {
-      PlaceholderScreen(isLibraryEmpty: ((try? environment.routineStore.all()) ?? []).isEmpty)
+      LibraryView(store: environment.routineStore)
         .overlay(alignment: .topLeading) { TestHooksOverlay(hooks: environment.testHooks) }
     }
   }
