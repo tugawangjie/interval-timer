@@ -26,6 +26,8 @@ final class LibraryViewModel {
     let name: String
     /// The formatted total duration, for example `11:00`.
     let total: String
+    /// A short structure line such as `2 cycles`, or `nil` for a single-cycle routine.
+    let structure: String?
   }
 
   /// Saved routines, most recently edited first.
@@ -46,7 +48,9 @@ final class LibraryViewModel {
   /// Rows for the list.
   var rows: [Row] {
     routines.map {
-      Row(id: $0.id, name: $0.name, total: DurationFormatter.string(from: $0.totalDuration))
+      Row(
+        id: $0.id, name: $0.name, total: DurationFormatter.string(from: $0.totalDuration),
+        structure: LibraryStrings.structure(cycleCount: $0.cycles.count))
     }
   }
 

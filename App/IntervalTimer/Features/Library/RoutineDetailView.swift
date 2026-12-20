@@ -31,6 +31,11 @@ struct RoutineDetailView: View {
             .foregroundStyle(.secondary)
           Text(DurationFormatter.string(from: routine.totalDuration))
             .font(.system(.largeTitle, design: .rounded).monospacedDigit().weight(.semibold))
+          if let structure = LibraryStrings.structure(cycleCount: routine.cycles.count) {
+            Text(structure)
+              .font(.subheadline)
+              .foregroundStyle(.secondary)
+          }
         }
         .accessibilityElement(children: .combine)
         VStack(spacing: 12) {

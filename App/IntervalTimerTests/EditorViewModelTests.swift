@@ -44,8 +44,9 @@ struct EditorViewModelTests {
     let viewModel = makeViewModel()
 
     #expect(viewModel.isNew)
-    #expect(viewModel.draft.cycle.count == 1)
-    #expect(viewModel.draft.cycleCount == 1)
+    #expect(viewModel.draft.cycles.count == 1)
+    #expect(viewModel.draft.cycles[0].intervals.count == 1)
+    #expect(viewModel.draft.cycles[0].repeatCount == 1)
     #expect(viewModel.draft.warmup == nil)
     #expect(viewModel.draft.cooldown == nil)
     #expect(viewModel.canSave)
@@ -55,35 +56,35 @@ struct EditorViewModelTests {
   @Test("A new interval copies the previous interval's cue")
   func newIntervalCopiesCue() {
     let viewModel = makeViewModel()
-    viewModel.draft.cycle[0].cue = .speak
+    viewModel.draft.cycles[0].intervals[0].cue = .speak
 
-    viewModel.addInterval()
-    viewModel.draft.cycle[1].cue = .sound(.gong)
-    viewModel.addInterval()
+    viewModel.addInterval(toCycle: 0)
+    viewModel.draft.cycles[0].intervals[1].cue = .sound(.gong)
+    viewModel.addInterval(toCycle: 0)
 
-    #expect(viewModel.draft.cycle[2].cue == .sound(.gong))
+    #expect(viewModel.draft.cycles[0].intervals[2].cue == .sound(.gong))
   }
 
   @Test("Adding stops at the interval limit")
   func addStopsAtLimit() {
     let viewModel = makeViewModel()
 
-    for _ in 0..<30 { viewModel.addInterval() }
+    for _ in 0..<30 { viewModel.addInterval(toCycle: 0) }
 
-    #expect(viewModel.draft.cycle.count == Limits.intervalsPerCycle.upperBound)
-    #expect(!viewModel.canAddInterval)
+    #expect(viewModel.draft.cycles[0].intervals.count == Limits.intervalsPerCycle.upperBound)
+    #expect(!viewModel.canAddInterval(toCycle: 0))
   }
 
   @Test("AC 2: field issues map to their rows and block saving")
   func issuesMapToRows() {
     let viewModel = makeViewModel()
-    viewModel.addInterval()
+    viewModel.addInterval(toCycle: 0)
     viewModel.hasCooldown = true
     viewModel.draft.name = ""
-    viewModel.draft.cycle[1].duration = 0
-    viewModel.draft.cycle[0].label = "  "
+    viewModel.draft.cycles[0].intervals[1].duration = 0
+    viewModel.draft.cycles[0].intervals[0].label = "  "
     viewModel.draft.cooldown?.duration = 0
-    viewModel.draft.cycleCount = 100
+    viewModel.draft.cycles[0].repeatCount = 100
 
     #expect(!viewModel.canSave)
     #expect(viewModel.message(for: .name) != nil)
@@ -109,7 +110,7 @@ struct EditorViewModelTests {
   func cycleCountOutOfRange(count: Int) {
     let viewModel = makeViewModel()
 
-    viewModel.draft.cycleCount = count
+    viewModel.draft.cycles[0].repeatCount = count
 
     #expect(!viewModel.canSave)
     #expect(viewModel.isInvalid(.cycleCount(cycle: 0)))
@@ -119,7 +120,7 @@ struct EditorViewModelTests {
   func emptyCycleIsFlagged() {
     let viewModel = makeViewModel()
 
-    viewModel.removeInterval(id: viewModel.draft.cycle[0].id)
+    viewModel.removeInterval(id: viewModel.draft.cycles[0].intervals[0].id)
 
     #expect(viewModel.message(for: .cycleIntervals(cycle: 0)) != nil)
     #expect(!viewModel.canSave)
@@ -128,12 +129,12 @@ struct EditorViewModelTests {
   @Test("AC 1: the live total follows every relevant edit")
   func liveTotalUpdates() {
     let viewModel = makeViewModel()
-    viewModel.draft.cycle[0].duration = 40
-    viewModel.addInterval()
-    viewModel.draft.cycle[1].duration = 20
+    viewModel.draft.cycles[0].intervals[0].duration = 40
+    viewModel.addInterval(toCycle: 0)
+    viewModel.draft.cycles[0].intervals[1].duration = 20
     #expect(viewModel.totalDuration == 60)
 
-    viewModel.draft.cycleCount = 8
+    viewModel.draft.cycles[0].repeatCount = 8
     #expect(viewModel.totalDuration == 480)
 
     viewModel.hasWarmup = true
@@ -151,30 +152,30 @@ struct EditorViewModelTests {
   @Test("Reorder keeps interval ids stable")
   func reorderKeepsIDs() {
     let viewModel = makeViewModel()
-    viewModel.addInterval()
-    viewModel.addInterval()
-    let ids = viewModel.draft.cycle.map(\.id)
+    viewModel.addInterval(toCycle: 0)
+    viewModel.addInterval(toCycle: 0)
+    let ids = viewModel.draft.cycles[0].intervals.map(\.id)
 
-    viewModel.moveIntervals(from: IndexSet(integer: 0), to: 3)
-    #expect(viewModel.draft.cycle.map(\.id) == [ids[1], ids[2], ids[0]])
+    viewModel.moveIntervals(inCycle: 0, from: IndexSet(integer: 0), to: 3)
+    #expect(viewModel.draft.cycles[0].intervals.map(\.id) == [ids[1], ids[2], ids[0]])
 
-    viewModel.moveIntervals(from: IndexSet(integer: 2), to: 0)
-    #expect(viewModel.draft.cycle.map(\.id) == ids)
+    viewModel.moveIntervals(inCycle: 0, from: IndexSet(integer: 2), to: 0)
+    #expect(viewModel.draft.cycles[0].intervals.map(\.id) == ids)
 
     viewModel.moveInterval(id: ids[2], by: -1)
-    #expect(viewModel.draft.cycle.map(\.id) == [ids[0], ids[2], ids[1]])
+    #expect(viewModel.draft.cycles[0].intervals.map(\.id) == [ids[0], ids[2], ids[1]])
   }
 
   @Test("Deleting an interval keeps the other ids")
   func deleteKeepsOtherIDs() {
     let viewModel = makeViewModel()
-    viewModel.addInterval()
-    viewModel.addInterval()
-    let ids = viewModel.draft.cycle.map(\.id)
+    viewModel.addInterval(toCycle: 0)
+    viewModel.addInterval(toCycle: 0)
+    let ids = viewModel.draft.cycles[0].intervals.map(\.id)
 
     viewModel.removeInterval(id: ids[1])
 
-    #expect(viewModel.draft.cycle.map(\.id) == [ids[0], ids[2]])
+    #expect(viewModel.draft.cycles[0].intervals.map(\.id) == [ids[0], ids[2]])
   }
 
   @Test("Unsaved changes are detected and cleared by reverting")
@@ -215,12 +216,12 @@ struct EditorViewModelTests {
     let store = EditorRecordingStore()
     let viewModel = makeViewModel(store: store)
     viewModel.draft.name = "  Morning  "
-    viewModel.draft.cycle[0].label = " Work\n"
+    viewModel.draft.cycles[0].intervals[0].label = " Work\n"
 
     viewModel.save()
 
     #expect(store.saved.first?.name == "Morning")
-    #expect(store.saved.first?.cycle.first?.label == "Work")
+    #expect(store.saved.first?.cycles.first?.intervals.first?.label == "Work")
   }
 
   @Test("Save does nothing while invalid")
@@ -258,12 +259,258 @@ struct EditorViewModelTests {
   @Test("Toggling warmup on gives it the first interval's cue")
   func warmupToggle() {
     let viewModel = makeViewModel()
-    viewModel.draft.cycle[0].cue = .speak
+    viewModel.draft.cycles[0].intervals[0].cue = .speak
 
     viewModel.hasWarmup = true
 
     #expect(viewModel.draft.warmup?.cue == .speak)
     viewModel.hasWarmup = false
     #expect(viewModel.draft.warmup == nil)
+  }
+
+  // MARK: Multiple cycles
+
+  @Test("Add cycle appends one interval copying the last cue, repeating once")
+  func addCycleDefaults() {
+    let viewModel = makeViewModel()
+    viewModel.draft.cycles[0].intervals[0].cue = .speak
+    viewModel.addInterval(toCycle: 0)
+    viewModel.draft.cycles[0].intervals[1].cue = .sound(.gong)
+
+    viewModel.addCycle()
+
+    #expect(viewModel.draft.cycles.count == 2)
+    #expect(viewModel.draft.cycles[1].intervals.count == 1)
+    #expect(viewModel.draft.cycles[1].intervals[0].cue == .sound(.gong))
+    #expect(viewModel.draft.cycles[1].repeatCount == 1)
+    #expect(viewModel.draft.cycles[1].name == nil)
+    #expect(viewModel.canSave)
+    #expect(viewModel.hasUnsavedChanges)
+  }
+
+  @Test("Adding cycles stops at the cycle limit")
+  func addCycleStopsAtLimit() {
+    let viewModel = makeViewModel()
+
+    for _ in 0..<15 { viewModel.addCycle() }
+
+    #expect(viewModel.draft.cycles.count == Limits.cyclesPerRoutine.upperBound)
+    #expect(!viewModel.canAddCycle)
+    #expect(viewModel.canSave)
+  }
+
+  @Test("The last cycle cannot be deleted")
+  func lastCycleStays() {
+    let viewModel = makeViewModel()
+    #expect(!viewModel.canDeleteCycle)
+
+    viewModel.removeCycle(id: viewModel.draft.cycles[0].id)
+
+    #expect(viewModel.draft.cycles.count == 1)
+  }
+
+  @Test("Deleting a cycle keeps the other ids and adding then deleting is not a change")
+  func deleteCycleKeepsOthers() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+    viewModel.addCycle()
+    let ids = viewModel.draft.cycles.map(\.id)
+
+    viewModel.removeCycle(id: ids[1])
+    #expect(viewModel.draft.cycles.map(\.id) == [ids[0], ids[2]])
+
+    viewModel.removeCycle(id: ids[2])
+    #expect(!viewModel.hasUnsavedChanges)
+  }
+
+  @Test("Moving a cycle keeps ids and clamps at the ends")
+  func moveCycle() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+    viewModel.addCycle()
+    let ids = viewModel.draft.cycles.map(\.id)
+
+    viewModel.moveCycle(id: ids[2], by: -1)
+    #expect(viewModel.draft.cycles.map(\.id) == [ids[0], ids[2], ids[1]])
+
+    viewModel.moveCycle(id: ids[0], by: 5)
+    #expect(viewModel.draft.cycles.map(\.id) == [ids[2], ids[1], ids[0]])
+
+    viewModel.moveCycle(id: ids[2], by: -1)
+    #expect(viewModel.draft.cycles.map(\.id) == [ids[2], ids[1], ids[0]])
+  }
+
+  @Test("Duplicating a cycle inserts a copy with fresh ids after it")
+  func duplicateCycle() {
+    let viewModel = makeViewModel()
+    viewModel.draft.cycles[0].name = "Sprints"
+    viewModel.draft.cycles[0].repeatCount = 4
+    viewModel.addCycle()
+    let source = viewModel.draft.cycles[0]
+
+    viewModel.duplicateCycle(id: source.id)
+
+    #expect(viewModel.draft.cycles.count == 3)
+    let copy = viewModel.draft.cycles[1]
+    #expect(copy.id != source.id)
+    #expect(copy.name == "Sprints")
+    #expect(copy.repeatCount == 4)
+    #expect(copy.intervals.map(\.label) == source.intervals.map(\.label))
+    #expect(copy.intervals.map(\.id) != source.intervals.map(\.id))
+  }
+
+  @Test("Duplicating does nothing at the cycle limit")
+  func duplicateStopsAtLimit() {
+    let viewModel = makeViewModel()
+    for _ in 0..<9 { viewModel.addCycle() }
+
+    viewModel.duplicateCycle(id: viewModel.draft.cycles[0].id)
+
+    #expect(viewModel.draft.cycles.count == 10)
+  }
+
+  @Test("Intervals are added, moved, and removed inside their own cycle")
+  func intervalsStayInTheirCycle() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+    viewModel.addInterval(toCycle: 1)
+    viewModel.addInterval(toCycle: 1)
+    let ids = viewModel.draft.cycles[1].intervals.map(\.id)
+    let firstCycle = viewModel.draft.cycles[0]
+
+    viewModel.moveInterval(id: ids[2], by: -2)
+    #expect(viewModel.draft.cycles[1].intervals.map(\.id) == [ids[2], ids[0], ids[1]])
+
+    viewModel.moveIntervals(inCycle: 1, from: IndexSet(integer: 0), to: 3)
+    #expect(viewModel.draft.cycles[1].intervals.map(\.id) == [ids[0], ids[1], ids[2]])
+
+    viewModel.removeInterval(id: ids[1])
+    #expect(viewModel.draft.cycles[1].intervals.map(\.id) == [ids[0], ids[2]])
+    #expect(viewModel.draft.cycles[0] == firstCycle)
+  }
+
+  @Test("Each cycle stops at the interval limit on its own")
+  func intervalLimitIsPerCycle() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+
+    for _ in 0..<30 { viewModel.addInterval(toCycle: 1) }
+
+    #expect(viewModel.draft.cycles[1].intervals.count == Limits.intervalsPerCycle.upperBound)
+    #expect(!viewModel.canAddInterval(toCycle: 1))
+    #expect(viewModel.canAddInterval(toCycle: 0))
+    #expect(!viewModel.canAddInterval(toCycle: 5))
+  }
+
+  @Test("AC 2: issues map to the cycle they belong to")
+  func perCycleValidationMapping() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+    viewModel.addCycle()
+    viewModel.draft.cycles[1].repeatCount = 100
+    viewModel.draft.cycles[1].name = String(repeating: "n", count: 31)
+    viewModel.draft.cycles[2].intervals[0].duration = 0
+    viewModel.draft.cycles[0].intervals.removeAll()
+
+    #expect(!viewModel.canSave)
+    #expect(viewModel.message(for: .cycleIntervals(cycle: 0)) != nil)
+    #expect(viewModel.message(for: .cycleIntervals(cycle: 1)) == nil)
+    #expect(viewModel.isInvalid(.cycleCount(cycle: 1)))
+    #expect(!viewModel.isInvalid(.cycleCount(cycle: 0)))
+    #expect(!viewModel.isInvalid(.cycleCount(cycle: 2)))
+    #expect(viewModel.message(for: .cycleName(cycle: 1)) != nil)
+    #expect(viewModel.isInvalid(.interval(.cycle(cycle: 2, index: 0), .duration)))
+    #expect(viewModel.message(for: .cycle(cycle: 2, index: 0)) != nil)
+    #expect(viewModel.message(for: .cycle(cycle: 1, index: 0)) == nil)
+  }
+
+  @Test("AC 1: the live total sums every cycle times its repeat count")
+  func liveTotalAcrossCycles() {
+    let viewModel = makeViewModel()
+    viewModel.draft.cycles[0].intervals[0].duration = 30
+    viewModel.addInterval(toCycle: 0)
+    viewModel.draft.cycles[0].intervals[1].duration = 30
+    viewModel.draft.cycles[0].repeatCount = 5
+    #expect(viewModel.formattedTotal == "5:00")
+
+    viewModel.addCycle()
+    viewModel.draft.cycles[1].intervals[0].duration = 45
+    viewModel.draft.cycles[1].repeatCount = 2
+    #expect(viewModel.totalDuration == 300 + 90)
+
+    viewModel.hasCooldown = true
+    viewModel.draft.cooldown?.duration = 60
+    #expect(viewModel.formattedTotal == "7:30")
+
+    viewModel.removeCycle(id: viewModel.draft.cycles[1].id)
+    #expect(viewModel.formattedTotal == "6:00")
+  }
+
+  @Test("The cycle caption states repeats, round time, and cycle total")
+  func cycleSummaryCaption() {
+    let viewModel = makeViewModel()
+    viewModel.draft.cycles[0].intervals[0].duration = 30
+    viewModel.addInterval(toCycle: 0)
+    viewModel.draft.cycles[0].intervals[1].duration = 30
+    viewModel.draft.cycles[0].repeatCount = 5
+
+    #expect(viewModel.summary(ofCycle: 0) == "Repeats 5 times, 1:00 each, 5:00 total")
+
+    viewModel.draft.cycles[0].repeatCount = 1
+    #expect(viewModel.summary(ofCycle: 0) == "Runs once, 1:00")
+  }
+
+  @Test("A cycle title is its trimmed name or its position")
+  func cycleTitles() {
+    let viewModel = makeViewModel()
+    viewModel.addCycle()
+    viewModel.draft.cycles[1].name = "  Sprints "
+
+    #expect(viewModel.title(ofCycle: 0) == "Cycle 1")
+    #expect(viewModel.title(ofCycle: 1) == "Sprints")
+
+    viewModel.draft.cycles[1].name = "   "
+    #expect(viewModel.title(ofCycle: 1) == "Cycle 2")
+  }
+
+  @Test("Editing a cycle or reordering cycles counts as an unsaved change")
+  func cycleEditsAreUnsavedChanges() {
+    let viewModel = makeViewModel(
+      routine: RoutineSpec(
+        name: "Two",
+        cycles: [
+          CycleSpec(
+            intervals: [IntervalSpec(label: "A", duration: 10, cue: .speak)], repeatCount: 1),
+          CycleSpec(
+            intervals: [IntervalSpec(label: "B", duration: 10, cue: .speak)], repeatCount: 1),
+        ]))
+    #expect(!viewModel.hasUnsavedChanges)
+
+    viewModel.moveCycle(id: viewModel.draft.cycles[0].id, by: 1)
+    #expect(viewModel.hasUnsavedChanges)
+
+    viewModel.moveCycle(id: viewModel.draft.cycles[0].id, by: 1)
+    #expect(!viewModel.hasUnsavedChanges)
+
+    viewModel.draft.cycles[1].repeatCount = 2
+    #expect(viewModel.hasUnsavedChanges)
+  }
+
+  @Test("Save stores every cycle in order and drops blank cycle names")
+  func saveWritesAllCycles() {
+    let store = EditorRecordingStore()
+    let viewModel = makeViewModel(store: store)
+    viewModel.draft.cycles[0].name = " Warm "
+    viewModel.addCycle()
+    viewModel.draft.cycles[1].name = "   "
+    viewModel.draft.cycles[1].intervals[0].label = " Cool "
+
+    #expect(viewModel.save())
+
+    let saved = store.saved[0].cycles
+    #expect(saved.count == 2)
+    #expect(saved[0].name == "Warm")
+    #expect(saved[1].name == nil)
+    #expect(saved[1].intervals[0].label == "Cool")
   }
 }

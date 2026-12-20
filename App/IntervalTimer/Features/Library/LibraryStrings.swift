@@ -41,6 +41,11 @@ enum LibraryStrings {
   /// Heading for the total in the detail sheet.
   static let total = "Total"
 
+  /// The structure line of a routine with several cycles, for example `2 cycles`; `nil` for one.
+  static func structure(cycleCount: Int) -> String? {
+    cycleCount > 1 ? "\(cycleCount) cycles" : nil
+  }
+
   /// Title of the delete confirmation for a routine.
   static func deleteTitle(name: String) -> String { "Delete \"\(name)\"?" }
 

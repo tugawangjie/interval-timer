@@ -22,8 +22,10 @@ struct AccessibilityIDTests {
     .editorName, .editorNameIssue, .editorWarmupToggle, .editorCooldownToggle,
     .editorInterval(.warmup, .label), .editorInterval(.cooldown, .label),
     .editorInterval(.cycle(index: 0), .label), .editorInterval(.cycle(index: 1), .label),
-    .editorAddInterval, .editorCycleCountStepper, .editorCycleCountValue,
-    .editorCycleCountIssue, .editorCycleIssue, .editorTotal, .editorSave, .editorCancel,
+    .editorInterval(.cycle(cycle: 1, index: 0), .label), .editorCycle(0, .repeatStepper),
+    .editorCycle(1, .repeatStepper), .editorCycle(0, .add), .editorCycle(0, .delete),
+    .editorCycle(0, .menu), .editorCycle(0, .summary), .editorAddCycle, .editorCyclesIssue,
+    .editorCycleDeleteConfirm, .editorCycleDeleteCancel, .editorTotal, .editorSave, .editorCancel,
     .editorDiscardConfirm, .editorDiscardCancel, .cuePickerMode, .cuePickerSound("bell"),
     .runLabel, .runCountdown, .runNext, .runPause, .runResume, .runStop, .runStopConfirm,
     .runStopCancel, .doneTotal, .doneBack, .cueLog, .liveActivityLog,
@@ -47,6 +49,13 @@ struct AccessibilityIDTests {
     #expect(AccessibilityID.libraryRow(index: 2).identifier == "library.row.2")
     #expect(
       AccessibilityID.editorInterval(.cycle(index: 3), .label).identifier
-        == "editor.interval.3.label")
+        == "editor.cycle.0.interval.3.label")
+    #expect(
+      AccessibilityID.editorInterval(.cycle(cycle: 2, index: 1), .remove).identifier
+        == "editor.cycle.2.interval.1.remove")
+    #expect(AccessibilityID.editorCycle(1, .repeatStepper).identifier == "editor.cycle.1.repeat")
+    #expect(AccessibilityID.editorCycle(1, .add).identifier == "editor.cycle.1.add")
+    #expect(AccessibilityID.editorCycle(1, .delete).identifier == "editor.cycle.1.delete")
+    #expect(AccessibilityID.editorAddCycle.identifier == "editor.addCycle")
   }
 }

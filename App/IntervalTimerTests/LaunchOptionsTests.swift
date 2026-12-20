@@ -84,11 +84,20 @@ struct LaunchOptionsTests {
     let sample = try #require(FixtureRoutines.routine(named: "sample"))
 
     #expect(short.warmup?.duration == 1)
-    #expect(short.cycle.map(\.duration) == [2, 1])
-    #expect(short.cycleCount == 2)
+    #expect(short.cycles[0].intervals.map(\.duration) == [2, 1])
+    #expect(short.cycles[0].repeatCount == 2)
     #expect(short.cooldown?.duration == 1)
     #expect(sample.name == "Jump Rope HIIT")
-    #expect(sample.cycleCount == 8)
+    #expect(sample.cycles[0].repeatCount == 8)
     #expect(FixtureRoutines.routine(named: "nope") == nil)
+  }
+
+  @Test("The twocycle fixture runs A1 A2 A1 A2 B1 for 9 seconds")
+  func twoCycleFixtureShape() throws {
+    let twoCycle = try #require(FixtureRoutines.routine(named: "twocycle"))
+
+    #expect(twoCycle.cycles.map(\.repeatCount) == [2, 1])
+    #expect(twoCycle.cycles.map { $0.intervals.map(\.label) } == [["A1", "A2"], ["B1"]])
+    #expect(twoCycle.totalDuration == 9)
   }
 }

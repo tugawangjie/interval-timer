@@ -2,7 +2,7 @@
 //  EditorView.swift
 //  IntervalTimer
 //
-//  Purpose: The routine editor screen: name, warmup, cycle, cooldown, and live total.
+//  Purpose: The routine editor screen: name, warmup, cycles, cooldown, and live total.
 //  Owner: T11 Editor feature (plan.md 4.8)
 //  Depends on: EditorViewModel, IntervalEditorRow, AccessibilityID
 //  Must not import: n/a
@@ -15,6 +15,9 @@ import SwiftUI
 struct EditorView: View {
   @State private var viewModel: EditorViewModel
   @State private var isConfirmingDiscard = false
+  /// The id of the cycle awaiting delete confirmation, if any.
+  @State private var cycleToDelete: UUID?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   /// Called after a successful save or a confirmed discard, so the presenter can dismiss it.
   let onClose: (_ didSave: Bool) -> Void
 
@@ -32,10 +35,12 @@ struct EditorView: View {
       Form {
         nameSection
         warmupSection
-        cycleSection
+        cycleSections
+        addCycleSection
         cooldownSection
       }
       .environment(\.editMode, .constant(.active))
+      .scrollDismissesKeyboard(.interactively)
       .safeAreaInset(edge: .bottom, spacing: 0) { totalBar }
       .navigationTitle(viewModel.isNew ? EditorStrings.newTitle : EditorStrings.editTitle)
       .navigationBarTitleDisplayMode(.inline)
@@ -57,6 +62,19 @@ struct EditorView: View {
           .accessibilityIdentifier(AccessibilityID.editorDiscardConfirm.identifier)
         Button(EditorStrings.keepEditing) {}
           .accessibilityIdentifier(AccessibilityID.editorDiscardCancel.identifier)
+      }
+      .confirmationDialog(
+        deleteTitle, isPresented: isConfirmingCycleDelete, titleVisibility: .visible
+      ) {
+        Button(EditorStrings.deleteCycleConfirm, role: .destructive) {
+          if let id = cycleToDelete { viewModel.removeCycle(id: id) }
+          cycleToDelete = nil
+        }
+        .accessibilityIdentifier(AccessibilityID.editorCycleDeleteConfirm.identifier)
+        Button(EditorStrings.keepEditing, role: .cancel) { cycleToDelete = nil }
+          .accessibilityIdentifier(AccessibilityID.editorCycleDeleteCancel.identifier)
+      } message: {
+        Text(EditorStrings.deleteCycleMessage)
       }
       .alert(EditorStrings.saveFailedTitle, isPresented: $viewModel.hasSaveFailed) {
         Button(EditorStrings.ok, role: .cancel) {}
@@ -105,52 +123,159 @@ struct EditorView: View {
     }
   }
 
-  private var cycleSection: some View {
-    Section {
-      ForEach($viewModel.draft.cycle) { $interval in
-        let index = viewModel.draft.cycle.firstIndex { $0.id == interval.id } ?? 0
-        let name = EditorStrings.intervalName(index: index)
-        IntervalEditorRow(
-          interval: $interval, slot: .cycle(index: index), accessibilityName: name,
-          issueMessage: viewModel.message(for: .cycle(index: index)),
-          isLabelInvalid: viewModel.isInvalid(.interval(.cycle(index: index), .label)),
-          isDurationInvalid: viewModel.isInvalid(.interval(.cycle(index: index), .duration)),
-          preview: viewModel.previewSound,
-          remove: { viewModel.removeInterval(id: interval.id) }
-        )
-        .accessibilityAction(named: EditorStrings.moveUp) {
-          viewModel.moveInterval(id: interval.id, by: -1)
-        }
-        .accessibilityAction(named: EditorStrings.moveDown) {
-          viewModel.moveInterval(id: interval.id, by: 1)
-        }
+  private var cycleSections: some View {
+    ForEach($viewModel.draft.cycles) { $cycle in
+      let cycleIndex = viewModel.draft.cycles.firstIndex { $0.id == cycle.id } ?? 0
+      Section {
+        cycleBody(cycle: $cycle, cycleIndex: cycleIndex)
+      } header: {
+        cycleHeader(cycleIndex: cycleIndex, id: cycle.id)
       }
-      .onMove(perform: viewModel.moveIntervals)
-      Button {
-        viewModel.addInterval()
-      } label: {
-        Label(EditorStrings.addInterval, systemImage: "plus.circle.fill")
+    }
+  }
+
+  @ViewBuilder
+  private func cycleBody(cycle: Binding<CycleSpec>, cycleIndex: Int) -> some View {
+    TextField(EditorStrings.cycleNamePlaceholder, text: optionalName(cycle.name))
+      .foregroundStyle(
+        viewModel.isInvalid(.cycleName(cycle: cycleIndex)) ? Color.red : Color.primary
+      )
+      .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .name).identifier)
+    caption(
+      viewModel.message(for: .cycleName(cycle: cycleIndex)),
+      id: .editorCycle(cycleIndex, .nameIssue))
+    ForEach(cycle.intervals) { $interval in
+      let index = cycle.wrappedValue.intervals.firstIndex { $0.id == interval.id } ?? 0
+      let slot = ValidationIssue.Slot.cycle(cycle: cycleIndex, index: index)
+      IntervalEditorRow(
+        interval: $interval, slot: .cycle(cycle: cycleIndex, index: index),
+        accessibilityName: EditorStrings.intervalName(
+          cycle: cycleIndex, index: index, isOnlyCycle: viewModel.draft.cycles.count == 1),
+        issueMessage: viewModel.message(for: slot),
+        isLabelInvalid: viewModel.isInvalid(.interval(slot, .label)),
+        isDurationInvalid: viewModel.isInvalid(.interval(slot, .duration)),
+        preview: viewModel.previewSound,
+        remove: { viewModel.removeInterval(id: interval.id) }
+      )
+      .accessibilityAction(named: EditorStrings.moveUp) {
+        viewModel.moveInterval(id: interval.id, by: -1)
       }
-      .disabled(!viewModel.canAddInterval)
-      .accessibilityIdentifier(AccessibilityID.editorAddInterval.identifier)
-      caption(viewModel.message(for: .cycleIntervals(cycle: 0)), id: .editorCycleIssue)
-      Stepper(
-        value: $viewModel.draft.cycleCount,
-        in: Limits.cycleCount.lowerBound...Limits.cycleCount.upperBound
-      ) {
+      .accessibilityAction(named: EditorStrings.moveDown) {
+        viewModel.moveInterval(id: interval.id, by: 1)
+      }
+    }
+    .onMove { source, destination in
+      viewModel.moveIntervals(inCycle: cycleIndex, from: source, to: destination)
+    }
+    Button {
+      viewModel.addInterval(toCycle: cycleIndex)
+    } label: {
+      Label(EditorStrings.addInterval, systemImage: "plus.circle.fill")
+    }
+    .disabled(!viewModel.canAddInterval(toCycle: cycleIndex))
+    .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .add).identifier)
+    caption(
+      viewModel.message(for: .cycleIntervals(cycle: cycleIndex)),
+      id: .editorCycle(cycleIndex, .issue))
+    repeatRow(cycle: cycle, cycleIndex: cycleIndex)
+    caption(
+      viewModel.message(for: .cycleCount(cycle: cycleIndex)),
+      id: .editorCycle(cycleIndex, .repeatIssue))
+    Text(viewModel.summary(ofCycle: cycleIndex))
+      .font(.callout)
+      .foregroundStyle(.secondary)
+      .monospacedDigit()
+      .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .summary).identifier)
+  }
+
+  /// The repeat stepper. At accessibility text sizes the label gets its own full-width line,
+  /// because beside the stepper it would break mid-word.
+  @ViewBuilder
+  private func repeatRow(cycle: Binding<CycleSpec>, cycleIndex: Int) -> some View {
+    let count = cycle.wrappedValue.repeatCount
+    let isInvalid = viewModel.isInvalid(.cycleCount(cycle: cycleIndex))
+    let range = Limits.repeatCount.lowerBound...Limits.repeatCount.upperBound
+    let valueID = AccessibilityID.editorCycle(cycleIndex, .repeatValue).identifier
+    let stepperID = AccessibilityID.editorCycle(cycleIndex, .repeatStepper).identifier
+    if dynamicTypeSize.isAccessibilitySize {
+      VStack(alignment: .leading, spacing: 8) {
+        (Text(EditorStrings.cycleCount) + Text("  ") + Text(EditorStrings.cycleCountValue(count)))
+          .foregroundStyle(isInvalid ? Color.red : Color.primary)
+          .accessibilityHidden(true)
+        Stepper(EditorStrings.cycleCount, value: cycle.repeatCount, in: range)
+          .labelsHidden()
+          .accessibilityLabel(EditorStrings.cycleCount)
+          .accessibilityValue(EditorStrings.cycleCountValue(count))
+          .accessibilityIdentifier(stepperID)
+      }
+    } else {
+      Stepper(value: cycle.repeatCount, in: range) {
         HStack {
           Text(EditorStrings.cycleCount)
           Spacer()
-          Text(EditorStrings.cycleCountValue(viewModel.draft.cycleCount))
-            .foregroundStyle(viewModel.isInvalid(.cycleCount(cycle: 0)) ? Color.red : Color.secondary)
-            .accessibilityIdentifier(AccessibilityID.editorCycleCountValue.identifier)
+          Text(EditorStrings.cycleCountValue(count))
+            .foregroundStyle(isInvalid ? Color.red : Color.secondary)
+            .accessibilityIdentifier(valueID)
         }
       }
-      .accessibilityValue(EditorStrings.cycleCountValue(viewModel.draft.cycleCount))
-      .accessibilityIdentifier(AccessibilityID.editorCycleCountStepper.identifier)
-      caption(viewModel.message(for: .cycleCount(cycle: 0)), id: .editorCycleCountIssue)
-    } header: {
-      Text(EditorStrings.cycleSection)
+      .accessibilityValue(EditorStrings.cycleCountValue(count))
+      .accessibilityIdentifier(stepperID)
+    }
+  }
+
+  private func cycleHeader(cycleIndex: Int, id: UUID) -> some View {
+    HStack {
+      Text(viewModel.title(ofCycle: cycleIndex))
+        .textCase(nil)
+      Spacer()
+      Menu {
+        Button {
+          viewModel.duplicateCycle(id: id)
+        } label: {
+          Label(EditorStrings.duplicateCycle, systemImage: "plus.square.on.square")
+        }
+        .disabled(!viewModel.canAddCycle)
+        .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .duplicate).identifier)
+        Button {
+          viewModel.moveCycle(id: id, by: -1)
+        } label: {
+          Label(EditorStrings.moveCycleUp, systemImage: "arrow.up")
+        }
+        .disabled(cycleIndex == 0)
+        .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .moveUp).identifier)
+        Button {
+          viewModel.moveCycle(id: id, by: 1)
+        } label: {
+          Label(EditorStrings.moveCycleDown, systemImage: "arrow.down")
+        }
+        .disabled(cycleIndex == viewModel.draft.cycles.count - 1)
+        .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .moveDown).identifier)
+        Button(role: .destructive) {
+          requestDeleteCycle(id: id)
+        } label: {
+          Label(EditorStrings.deleteCycle, systemImage: "trash")
+        }
+        .disabled(!viewModel.canDeleteCycle)
+        .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .delete).identifier)
+      } label: {
+        Image(systemName: "ellipsis.circle")
+          .accessibilityLabel(
+            "\(EditorStrings.cycleActions), \(viewModel.title(ofCycle: cycleIndex))")
+      }
+      .accessibilityIdentifier(AccessibilityID.editorCycle(cycleIndex, .menu).identifier)
+    }
+  }
+
+  private var addCycleSection: some View {
+    Section {
+      Button {
+        viewModel.addCycle()
+      } label: {
+        Label(EditorStrings.addCycle, systemImage: "plus.circle.fill")
+      }
+      .disabled(!viewModel.canAddCycle)
+      .accessibilityIdentifier(AccessibilityID.editorAddCycle.identifier)
+      caption(viewModel.message(for: .cycles), id: .editorCyclesIssue)
     }
   }
 
@@ -200,6 +325,34 @@ struct EditorView: View {
     Binding(
       get: { viewModel.draft.cooldown ?? IntervalSpec(label: "", duration: 0, cue: .speak) },
       set: { viewModel.draft.cooldown = $0 })
+  }
+
+  /// A binding that shows an unnamed cycle as empty text and stores empty text as `nil`.
+  private func optionalName(_ name: Binding<String?>) -> Binding<String> {
+    Binding(
+      get: { name.wrappedValue ?? "" },
+      set: { name.wrappedValue = $0.isEmpty ? nil : $0 })
+  }
+
+  private var deleteTitle: String {
+    guard let id = cycleToDelete,
+      let index = viewModel.draft.cycles.firstIndex(where: { $0.id == id })
+    else { return "" }
+    return EditorStrings.deleteCycleTitle(viewModel.title(ofCycle: index))
+  }
+
+  private var isConfirmingCycleDelete: Binding<Bool> {
+    Binding(get: { cycleToDelete != nil }, set: { if !$0 { cycleToDelete = nil } })
+  }
+
+  /// Deletes an empty cycle at once and asks first when it holds intervals.
+  private func requestDeleteCycle(id: UUID) {
+    guard let cycle = viewModel.draft.cycles.first(where: { $0.id == id }) else { return }
+    if cycle.intervals.isEmpty {
+      viewModel.removeCycle(id: id)
+    } else {
+      cycleToDelete = id
+    }
   }
 
   private func cancel() {

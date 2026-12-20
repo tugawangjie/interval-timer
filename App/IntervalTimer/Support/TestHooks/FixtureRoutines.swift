@@ -15,6 +15,8 @@ public enum FixtureRoutines {
   /// Returns the routine for a fixture name, or `nil` when the name is unknown.
   ///
   /// - `short`: warmup 1s, 2 x [A 2s, B 1s], cooldown 1s (finishes in 8 seconds).
+  /// - `twocycle`: "Two cycles", 2 x [A1 2s, A2 2s] then 1 x [B1 1s], no warmup or cooldown
+  ///   (finishes in 9 seconds). The first cycle is named "Cycle A", the second is unnamed.
   /// - `sample`: "Jump Rope HIIT", warmup 2:00, 8 x [Fast skip 0:40, Rest 0:20], cooldown 1:00.
   public static func routine(named name: String) -> RoutineSpec? {
     switch name {
@@ -28,6 +30,20 @@ public enum FixtureRoutines {
         ],
         cycleCount: 2,
         cooldown: IntervalSpec(label: "Cooldown", duration: 1, cue: .sound(.chime)))
+    case "twocycle":
+      return RoutineSpec(
+        name: "Two cycles",
+        cycles: [
+          CycleSpec(
+            name: "Cycle A",
+            intervals: [
+              IntervalSpec(label: "A1", duration: 2, cue: .sound(.bell)),
+              IntervalSpec(label: "A2", duration: 2, cue: .speak),
+            ], repeatCount: 2),
+          CycleSpec(
+            intervals: [IntervalSpec(label: "B1", duration: 1, cue: .sound(.chime))],
+            repeatCount: 1),
+        ])
     case "sample":
       return RoutineSpec(
         name: "Jump Rope HIIT",

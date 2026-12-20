@@ -45,17 +45,44 @@ struct EditorScreen {
     adjust(wheel(.editorInterval(slot, .seconds)), to: seconds)
   }
 
-  /// Adds a cycle interval.
-  func tapAddInterval() { reveal(.editorAddInterval).tap() }
+  /// Adds an interval to a cycle.
+  func tapAddInterval(cycle: Int = 0) { reveal(.editorCycle(cycle, .add)).tap() }
+
+  /// Adds a cycle.
+  func tapAddCycle() { reveal(.editorAddCycle).tap() }
+
+  /// Sets a cycle's optional name.
+  func setCycleName(_ name: String, cycle: Int) {
+    replaceText(of: reveal(.editorCycle(cycle, .name)), with: name)
+  }
+
+  /// The derived caption of a cycle, for example `Repeats 5 times, 1:00 each, 5:00 total`.
+  func summary(cycle: Int) -> XCUIElement { reveal(.editorCycle(cycle, .summary)) }
+
+  /// The cycle's repeat stepper.
+  func repeatStepper(cycle: Int) -> XCUIElement { reveal(.editorCycle(cycle, .repeatStepper)) }
+
+  /// Opens a cycle's overflow menu and taps one of its items.
+  func chooseFromCycleMenu(cycle: Int, _ item: AccessibilityID.CycleControl) {
+    reveal(.editorCycle(cycle, .menu)).tap()
+    let button = app.buttons.matching(
+      identifier: AccessibilityID.editorCycle(cycle, item).identifier
+    ).firstMatch
+    _ = button.waitForExistence(timeout: 5)
+    button.tap()
+  }
+
+  /// Confirms the delete-cycle dialog.
+  func confirmCycleDelete() { find(.editorCycleDeleteConfirm).tap() }
 
   /// Removes the cycle interval at an index.
   func removeInterval(_ index: Int) {
     reveal(.editorInterval(.cycle(index: index), .remove)).tap()
   }
 
-  /// Taps the cycle count stepper's increment button.
-  func incrementCycleCount() {
-    reveal(.editorCycleCountStepper).buttons.element(boundBy: 1).tap()
+  /// Taps a cycle's repeat stepper increment button.
+  func incrementRepeat(cycle: Int = 0) {
+    repeatStepper(cycle: cycle).buttons.element(boundBy: 1).tap()
   }
 
   /// The text of the validation caption under an interval, if shown.
@@ -88,6 +115,12 @@ struct EditorScreen {
         predicate: NSPredicate(format: "exists == false"), object: nameField)
       if XCTWaiter().wait(for: [closed], timeout: 5) == .completed { return }
     }
+  }
+
+  /// Dismisses the keyboard with its Return key, so rows below it become hittable.
+  func dismissKeyboard() {
+    let key = app.keyboards.buttons.matching(identifier: "Return").firstMatch
+    if key.exists { key.tap() }
   }
 
   /// Taps Cancel.
@@ -146,7 +179,8 @@ struct EditorScreen {
     }
   }
 
-  private func find(_ id: AccessibilityID) -> XCUIElement {
+  /// The element with this identifier, of any type, without scrolling to it.
+  func find(_ id: AccessibilityID) -> XCUIElement {
     app.descendants(matching: .any).matching(identifier: id.identifier).firstMatch
   }
 
@@ -157,17 +191,24 @@ struct EditorScreen {
   func reveal(_ id: AccessibilityID) -> XCUIElement {
     let element = find(id)
     let top: CGFloat = 140  // Below the navigation bar.
-    let bottom = app.frame.height - 130  // Above the pinned total bar.
+    let keyboard = app.keyboards.firstMatch
+    // Above the pinned total bar, and above the keyboard when it is up.
+    var bottom = app.frame.height - 130
     var attempts = 0
     while attempts < 30 {
+      let isKeyboardUp = keyboard.exists
+      bottom = isKeyboardUp ? keyboard.frame.minY - 60 : app.frame.height - 130
       if element.exists && element.isHittable {
         let frame = element.frame
         if frame.minY >= top && frame.maxY <= bottom { break }
       }
       let isAbove = element.exists && element.frame.minY < top
       let scrollingUp = isAbove || (!element.exists && attempts >= 12)
-      let from = CGVector(dx: 0.99, dy: scrollingUp ? 0.35 : 0.7)
-      let to = CGVector(dx: 0.99, dy: scrollingUp ? 0.7 : 0.35)
+      // With the keyboard up, the lower part of the screen is not the form, so drag higher.
+      let low: CGFloat = isKeyboardUp ? 0.5 : 0.7
+      let high: CGFloat = isKeyboardUp ? 0.25 : 0.35
+      let from = CGVector(dx: 0.99, dy: scrollingUp ? high : low)
+      let to = CGVector(dx: 0.99, dy: scrollingUp ? low : high)
       app.coordinate(withNormalizedOffset: from).press(
         forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
       attempts += 1

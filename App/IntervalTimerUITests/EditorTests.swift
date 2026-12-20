@@ -37,7 +37,7 @@ final class EditorTests: ITUITestCase {
     editor.tapAddInterval()
     editor.setLabel("Rest", for: .cycle(index: 1))
     editor.setDuration(minutes: 0, seconds: 20, for: .cycle(index: 1))
-    for _ in 1..<8 { editor.incrementCycleCount() }
+    for _ in 1..<8 { editor.incrementRepeat() }
     editor.setCooldown(enabled: true)
     editor.setLabel("Cooldown", for: .cooldown)
     editor.setDuration(minutes: 1, seconds: 0, for: .cooldown)
@@ -85,7 +85,7 @@ final class EditorTests: ITUITestCase {
   @MainActor
   func test_cycleCountStepper_stopsAtLimits() {
     let editor = openNewRoutine()
-    let stepper = editor.reveal(.editorCycleCountStepper)
+    let stepper = editor.repeatStepper(cycle: 0)
     let decrement = stepper.buttons.element(boundBy: 0)
     let increment = stepper.buttons.element(boundBy: 1)
 
@@ -104,6 +104,8 @@ final class EditorTests: ITUITestCase {
     editor.setLabel("First", for: .cycle(index: 0))
     editor.tapAddInterval()
     editor.setLabel("Second", for: .cycle(index: 1))
+    // The keyboard would cover the second row's handle.
+    editor.dismissKeyboard()
 
     let handle = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).element(
       boundBy: 0)

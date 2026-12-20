@@ -26,10 +26,19 @@ struct RoutineRowView: View {
       ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
       : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 12))
     layout {
-      Text(row.name)
-        .font(.headline)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .accessibilityIdentifier(AccessibilityID.libraryRowName(index: index).identifier)
+      VStack(alignment: .leading, spacing: 2) {
+        Text(row.name)
+          .font(.headline)
+          .accessibilityIdentifier(AccessibilityID.libraryRowName(index: index).identifier)
+        if let structure = row.structure {
+          Text(structure)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .accessibilityIdentifier(
+              AccessibilityID.libraryRowStructure(index: index).identifier)
+        }
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
       Text(row.total)
         .font(.body.monospacedDigit())
         .foregroundStyle(.secondary)

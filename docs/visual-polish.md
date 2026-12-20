@@ -91,3 +91,23 @@ Neither has a dedicated automated test: both are pure presentation (a color and 
 - Legibility with Reduce Motion, Increase Contrast, Bold Text, and Smart Invert.
 - Landscape (the app is portrait only).
 - VoiceOver output.
+
+## Multiple cycles editor pass
+
+This pass looked at the editor, library row, and detail sheet after the multiple cycles UI landed.
+Fixture: `twocycle` (named cycle 1 with two intervals, repeat 2; unnamed cycle 2 with one interval).
+Captured with a throwaway XCUITest (not committed) on a private iPhone 17 Pro and iPhone 17e, each in light default, light AX XXL, dark default and dark AX XXL.
+Screens per combination: library, detail sheet, editor top, three scroll positions, cycle overflow menu, delete-cycle confirmation, and an invalid state (31 character cycle name plus empty interval label).
+The light runs were captured before the fix below; the dark runs and the 17e dark runs were captured after it.
+Light AX XXL was not re-captured after the fix, and the layout code does not branch on appearance.
+
+Found and fixed:
+
+1. Repeat stepper at AX XXL: the label broke mid-word ("Re-peat") and the value wrapped to three lines beside the stepper.
+   At accessibility text sizes the label and value now take a full-width line and the stepper sits under it.
+   This row was already like that for the single cycle, so the fix also covers older routines.
+2. The editor now dismisses the keyboard when the form is scrolled, because the extra name row pushed the second interval row under the keyboard.
+
+Checked and fine: cycle headers (name or "Cycle N") with the overflow menu, derived captions ("Repeats 2 times, 0:04 each, 0:08 total", "Runs once, 0:01") wrap to three lines at AX XXL without clipping, Add cycle and Add interval buttons, the delete-cycle confirmation (a popover on iPhone, so it has no visible Cancel; tapping outside cancels), red captions for the cycle name and interval label, and the library row and detail sheet "2 cycles" line (stacked under the name at AX XXL).
+
+Observed, not changed: the system overflow menu at AX XXL on the 17e is taller than the space below the header, so its last item sits partly behind the pinned total bar until it scrolls.

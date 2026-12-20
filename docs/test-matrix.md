@@ -11,9 +11,9 @@ No device item has been run; this file never records a device result, the checkl
 
 | AC | Core unit | App unit | UI test | Device |
 | --- | --- | --- | --- | --- |
-| 1 Create and persist sample | `DomainTests` "Sample routine totals 660 seconds (AC 1)"; `PersistenceTests` round trip and sample seeding | `EditorViewModelTests` "AC 1: the live total follows every relevant edit" | `EditorTests.test_createSampleRoutineAndPersistAcrossRelaunch`; `LibraryTests.testFirstLaunchShowsSampleRoutine` | |
-| 2 Editor validation | `DomainTests` boundary tables for every limit | `EditorViewModelTests` "AC 2" tests (field issues, cycle count 0 and 100) | `EditorTests.test_invalidFields_disableSave`; `EditorTests.test_cycleCountStepper_stopsAtLimits` | |
-| 3 Interval order | `ScheduleTests` order and offsets | `RunViewModelTests` "Each step fires exactly its own cue ... (AC 3, 4)" | `RunTests.test_run_playsStepsInOrderAndShowsDone`; `AcceptanceTests.test_duplicateRoutine_editCopy_runCopy` | |
+| 1 Create and persist sample | `DomainTests` "Sample routine totals 660 seconds (AC 1)"; `PersistenceTests` round trip and sample seeding | `EditorViewModelTests` "AC 1: the live total follows every relevant edit" | `EditorTests.test_createSampleRoutineAndPersistAcrossRelaunch`; `LibraryTests.testFirstLaunchShowsSampleRoutine`; `MultiCycleTests.test_createSecondCycleThroughTheUI_totalsAndPersists` (a second cycle built in the editor, total and "2 cycles" persist across relaunch) | |
+| 2 Editor validation | `DomainTests` boundary tables for every limit | `EditorViewModelTests` "AC 2" tests (field issues, repeat count 0 and 100, per-cycle issue mapping) | `EditorTests.test_invalidFields_disableSave`; `EditorTests.test_cycleCountStepper_stopsAtLimits` | |
+| 3 Interval order | `ScheduleTests` order and offsets | `RunViewModelTests` "Each step fires exactly its own cue ... (AC 3, 4)" | `RunTests.test_run_playsStepsInOrderAndShowsDone`; `AcceptanceTests.test_duplicateRoutine_editCopy_runCopy`; `MultiCycleTests.test_run_playsEveryRoundOfEachCycleInOrder` (A1 A2 A1 A2 B1 across two cycles) | |
 | 4 Correct cue | `ScheduleTests` step cue mapping | `AudioCueServiceTests` sound-only and speak-only cues; `RunViewModelTests` cue tests | `RunTests.test_run_playsStepsInOrderAndShowsDone` (cue log, sound and speak) | PENDING device checklist item 7 (by ear) |
 | 5 Run screen labels | `ScheduleTests` next label cases; `EngineWorkoutSessionNextLabelTests` (real schedule of the sample routine through `WorkoutSession`) | `RunViewModelTests` "The next label crosses cycle boundaries and ends with Finish (AC 5)" | `RunTests.test_run_showsMatchingLabelAndNextAtEveryPausedSample`; `AcceptanceTests.test_createRoutine_runWithPause_finishAndReturnToLibrary` | |
 | 6 Pause and resume | `EngineWorkoutSessionTests` pause math and active time | `RunViewModelTests` pause, resume, Done total tests | `RunTests.test_pause_freezesCountdownAndDoneTotalExcludesPause`; `AcceptanceTests.test_createRoutine_runWithPause_finishAndReturnToLibrary` | |
@@ -32,6 +32,10 @@ No device item has been run; this file never records a device result, the checkl
 | Duplicate | `LibraryTests.testDuplicateRoutine` |
 | Delete confirmation | `LibraryTests.testDeleteRequiresConfirmation`, `LibraryTests.testDeletedSampleStaysDeletedAfterRelaunch` |
 | Detail sheet | `LibraryTests.testTappingRowOpensDetailWithStartAndEdit`, `LibraryTests.testDetailSheetStartIsHittableAtLargestTextSize` |
+| Multiple cycles: library row total and "2 cycles" line | `MultiCycleTests.test_libraryRow_showsTotalAndCycleCount` |
+| Multiple cycles: editor derived captions and total | `MultiCycleTests.test_editor_showsEveryCycleWithDerivedTimes` |
+| Multiple cycles: repeat and delete cycle update the total | `MultiCycleTests.test_editor_repeatAndDeleteCycleUpdateTheTotal` |
+| Multiple cycles: add, remove, move, duplicate, limits, validation, totals | `EditorViewModelTests` "Multiple cycles" tests |
 | Reorder intervals | `EditorTests.test_reorderIntervals_changesOrder` |
 | Toggle warmup and cooldown | `EditorTests.test_toggleWarmupAndCooldown_updatesTotal` |
 | Sound preview | `EditorTests.test_soundPreview_playsSelectedSound` |

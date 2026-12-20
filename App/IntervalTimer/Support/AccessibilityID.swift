@@ -21,15 +21,18 @@ public enum AccessibilityID: Hashable, Sendable {
     case warmup
     /// The cooldown interval.
     case cooldown
-    /// The cycle interval at this zero-based index.
-    case cycle(index: Int)
+    /// The interval at zero-based `index` inside the cycle at zero-based position `cycle`.
+    case cycle(cycle: Int, index: Int)
 
-    /// The identifier segment for this slot, for example `warmup` or `interval.2`.
+    /// An interval of the first cycle. Shorthand for `.cycle(cycle: 0, index: index)`.
+    public static func cycle(index: Int) -> Slot { .cycle(cycle: 0, index: index) }
+
+    /// The identifier segment for this slot, for example `warmup` or `cycle.1.interval.2`.
     fileprivate var segment: String {
       switch self {
       case .warmup: return "warmup"
       case .cooldown: return "cooldown"
-      case .cycle(let index): return "interval.\(index)"
+      case .cycle(let cycle, let index): return "cycle.\(cycle).interval.\(index)"
       }
     }
   }
@@ -52,6 +55,36 @@ public enum AccessibilityID: Hashable, Sendable {
     case reorder
   }
 
+  /// A control of one cycle section in the editor.
+  public enum CycleControl: String, Hashable, Sendable {
+    /// Optional cycle name text field.
+    case name
+    /// Red caption under the name when it is invalid.
+    case nameIssue
+    /// Repeat stepper.
+    case repeatStepper = "repeat"
+    /// Text showing the current repeat count.
+    case repeatValue
+    /// Red caption under the repeat stepper when it is invalid.
+    case repeatIssue
+    /// Derived caption with the repeat count, round time, and cycle total.
+    case summary
+    /// "Add interval" button of this cycle.
+    case add
+    /// Red caption for the cycle as a whole, for example too many intervals.
+    case issue
+    /// The overflow menu holding duplicate, move, and delete.
+    case menu
+    /// Menu item that duplicates the cycle.
+    case duplicate
+    /// Menu item that moves the cycle one position earlier.
+    case moveUp
+    /// Menu item that moves the cycle one position later.
+    case moveDown
+    /// Menu item that deletes the cycle.
+    case delete
+  }
+
   // MARK: Library
 
   /// The routine list.
@@ -70,6 +103,8 @@ public enum AccessibilityID: Hashable, Sendable {
   case libraryRowName(index: Int)
   /// The formatted total duration inside the row at this index.
   case libraryRowTotal(index: Int)
+  /// The structure line, for example `2 cycles`, inside the row at this index. Absent for one cycle.
+  case libraryRowStructure(index: Int)
   /// The swipe action that duplicates a routine.
   case libraryDuplicate
   /// The swipe action that deletes a routine.
@@ -95,16 +130,16 @@ public enum AccessibilityID: Hashable, Sendable {
   case editorCooldownToggle
   /// A control of one interval.
   case editorInterval(Slot, IntervalControl)
-  /// The "add interval" button.
-  case editorAddInterval
-  /// The cycle count stepper.
-  case editorCycleCountStepper
-  /// The text showing the current cycle count.
-  case editorCycleCountValue
-  /// The red caption under the cycle count when it is invalid.
-  case editorCycleCountIssue
-  /// The red caption for the cycle as a whole, for example too many intervals.
-  case editorCycleIssue
+  /// A control of the cycle at this zero-based position.
+  case editorCycle(Int, CycleControl)
+  /// The "Add cycle" button.
+  case editorAddCycle
+  /// The red caption near "Add cycle" when the number of cycles is invalid.
+  case editorCyclesIssue
+  /// The destructive button in the delete-cycle confirmation.
+  case editorCycleDeleteConfirm
+  /// The cancel button in the delete-cycle confirmation.
+  case editorCycleDeleteCancel
   /// The live total duration text.
   case editorTotal
   /// The Save button.
@@ -167,6 +202,7 @@ public enum AccessibilityID: Hashable, Sendable {
     case .libraryRowID(let id): return "library.row.id.\(id.uuidString)"
     case .libraryRowName(let index): return "library.row.\(index).name"
     case .libraryRowTotal(let index): return "library.row.\(index).total"
+    case .libraryRowStructure(let index): return "library.row.\(index).structure"
     case .libraryDuplicate: return "library.duplicate"
     case .libraryDelete: return "library.delete"
     case .libraryDeleteConfirm: return "library.deleteConfirm"
@@ -179,11 +215,11 @@ public enum AccessibilityID: Hashable, Sendable {
     case .editorCooldownToggle: return "editor.cooldown.toggle"
     case .editorInterval(let slot, let control):
       return "editor.\(slot.segment).\(control.rawValue)"
-    case .editorAddInterval: return "editor.addInterval"
-    case .editorCycleCountStepper: return "editor.cycleCount.stepper"
-    case .editorCycleCountValue: return "editor.cycleCount.value"
-    case .editorCycleCountIssue: return "editor.cycleCount.issue"
-    case .editorCycleIssue: return "editor.cycle.issue"
+    case .editorCycle(let cycle, let control): return "editor.cycle.\(cycle).\(control.rawValue)"
+    case .editorAddCycle: return "editor.addCycle"
+    case .editorCyclesIssue: return "editor.cycles.issue"
+    case .editorCycleDeleteConfirm: return "editor.cycleDeleteConfirm"
+    case .editorCycleDeleteCancel: return "editor.cycleDeleteCancel"
     case .editorTotal: return "editor.total"
     case .editorSave: return "editor.save"
     case .editorCancel: return "editor.cancel"
