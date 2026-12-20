@@ -186,13 +186,32 @@ public final class EditorViewModel {
   public func save() -> Bool {
     guard canSave else { return false }
     do {
-      try store.save(draft)
+      try store.save(Self.trimmed(draft))
       hasSaveFailed = false
       return true
     } catch {
       hasSaveFailed = true
       return false
     }
+  }
+
+  /// Returns the routine with surrounding whitespace removed from its name and labels.
+  ///
+  /// Validation measures trimmed text, so saving the trimmed text keeps stored values within
+  /// the limits and makes speech and the run screen show what the user meant.
+  private static func trimmed(_ routine: RoutineSpec) -> RoutineSpec {
+    func trim(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+    func trim(_ interval: IntervalSpec) -> IntervalSpec {
+      var result = interval
+      result.label = trim(interval.label)
+      return result
+    }
+    var result = routine
+    result.name = trim(routine.name)
+    result.warmup = routine.warmup.map(trim)
+    result.cycle = routine.cycle.map(trim)
+    result.cooldown = routine.cooldown.map(trim)
+    return result
   }
 
   private func makeInterval(label: String, seconds: Int) -> IntervalSpec {

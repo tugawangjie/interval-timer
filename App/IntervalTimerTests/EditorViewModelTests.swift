@@ -210,6 +210,19 @@ struct EditorViewModelTests {
     #expect(store.saved.map(\.name) == ["Saved"])
   }
 
+  @Test("Save stores names and labels without surrounding whitespace")
+  func saveTrimsText() {
+    let store = EditorRecordingStore()
+    let viewModel = makeViewModel(store: store)
+    viewModel.draft.name = "  Morning  "
+    viewModel.draft.cycle[0].label = " Work\n"
+
+    viewModel.save()
+
+    #expect(store.saved.first?.name == "Morning")
+    #expect(store.saved.first?.cycle.first?.label == "Work")
+  }
+
   @Test("Save does nothing while invalid")
   func saveBlockedWhenInvalid() {
     let store = EditorRecordingStore()
