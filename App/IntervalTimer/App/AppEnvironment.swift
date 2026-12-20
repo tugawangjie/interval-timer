@@ -85,6 +85,17 @@ public struct AppEnvironment {
   private static func makeStore(for options: LaunchOptions) -> RoutineStore {
     let mode: PersistenceMode =
       options.storeURL.map { .onDiskAt($0) } ?? (options.isUITesting ? .inMemory : .onDisk)
+    // SwiftData does not create the parent directory, and a fresh install has no Application Support.
+    switch mode {
+    case .onDisk:
+      _ = try? FileManager.default.url(
+        for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+    case .onDiskAt(let url):
+      try? FileManager.default.createDirectory(
+        at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+    case .inMemory:
+      break
+    }
     guard let container = try? ModelContainer.routines(mode: mode) else {
       // An unreadable store file must not stop the app from launching.
       return makeMemoryStore(skipSample: options.skipSample)
