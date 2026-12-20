@@ -11,6 +11,7 @@
 import Foundation
 import IntervalCore
 import Observation
+import os
 
 /// View model of the run and done screens.
 ///
@@ -109,8 +110,16 @@ final class RunViewModel {
     hasStarted = true
     Self.pendingFinishTeardown?.cancel()
     Self.pendingFinishTeardown = nil
-    try? cuePlayer.prepare()
-    cuePlayer.onInterruption = { [weak self] in self?.pause() }
+    AppLog.run.notice("start: phase=\(String(describing: self.phase), privacy: .public)")
+    do {
+      try cuePlayer.prepare()
+    } catch {
+      AppLog.audio.error("prepare failed: \(String(describing: error), privacy: .public)")
+    }
+    cuePlayer.onInterruption = { [weak self] in
+      AppLog.audio.notice("interruption began, pausing")
+      self?.pause()
+    }
     idleTimer.setIdleTimerDisabled(true)
     session.start()
     tick()
@@ -176,6 +185,7 @@ final class RunViewModel {
   func confirmStop() {
     isStopConfirmationPresented = false
     guard phase == .running || phase == .paused else { return }
+    AppLog.run.notice("confirmStop")
     session.stop()
     phase = .stopped
     cleanUp()
@@ -187,6 +197,8 @@ final class RunViewModel {
   /// Safe to call at any point and more than once. A finish sound that is still playing is
   /// allowed to end; its delayed teardown is already scheduled.
   func viewDidDisappear() {
+    AppLog.run.notice(
+      "viewDidDisappear: phase=\(String(describing: self.phase), privacy: .public)")
     if phase == .running || phase == .paused {
       session.stop()
       phase = .stopped
@@ -198,6 +210,7 @@ final class RunViewModel {
   }
 
   private func finish() {
+    AppLog.run.notice("finish")
     refreshDisplay()
     totalText = DurationFormatter.string(from: Int(session.snapshot().activeElapsed.rounded()))
     phase = .done

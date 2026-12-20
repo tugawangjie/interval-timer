@@ -22,14 +22,18 @@ struct ITLaunchOptions {
   var cueLog = false
   /// Adds `-fakeLiveActivity`.
   var fakeLiveActivity = false
+  /// Leaves out `-uiTesting`, so animations stay on as they do on a device.
+  var animated = false
   /// Adds `-UIPreferredContentSizeCategoryName <category>` to force a Dynamic Type size.
   var contentSizeCategory: String?
 
   /// Creates options; every parameter has the default used by most tests.
   init(
     resetStore: Bool = true, skipSample: Bool = true, fixture: String? = nil,
-    cueLog: Bool = false, fakeLiveActivity: Bool = false, contentSizeCategory: String? = nil
+    cueLog: Bool = false, fakeLiveActivity: Bool = false, contentSizeCategory: String? = nil,
+    animated: Bool = false
   ) {
+    self.animated = animated
     self.resetStore = resetStore
     self.skipSample = skipSample
     self.fixture = fixture
@@ -40,7 +44,8 @@ struct ITLaunchOptions {
 
   /// The argument vector for these options and the given store file.
   func arguments(storeURL: URL) -> [String] {
-    var result = ["-uiTesting", "-storeURL", storeURL.path]
+    var result = ["-storeURL", storeURL.path]
+    if !animated { result.insert("-uiTesting", at: 0) }
     if resetStore { result.append("-resetStore") }
     if skipSample { result.append("-skipSample") }
     if let fixture { result += ["-fixture", fixture] }

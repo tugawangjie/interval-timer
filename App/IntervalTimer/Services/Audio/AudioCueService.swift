@@ -10,6 +10,7 @@
 
 import AVFoundation
 import IntervalCore
+import os
 
 /// The production ``CuePlaying``; the only type that configures the audio session.
 ///
@@ -62,6 +63,7 @@ final class AudioCueService: CuePlaying {
       if let sound = backend.loadSound(named: name) { loaded[name] = sound }
     }
     sounds = loaded
+    AppLog.audio.notice("prepared: \(loaded.count) sounds loaded")
     speaker = backend.makeSpeaker()
     let loop = backend.makeKeepAlive()
     loop.start()
@@ -100,6 +102,7 @@ final class AudioCueService: CuePlaying {
   /// Stops everything and tells other apps to restore full volume.
   func teardown() {
     guard isPrepared else { return }
+    AppLog.audio.notice("teardown")
     isPrepared = false
     epoch += 1
     activeCueCount = 0
@@ -124,6 +127,7 @@ final class AudioCueService: CuePlaying {
   func handleInterruption(typeRawValue: UInt?) {
     guard let typeRawValue, let type = AVAudioSession.InterruptionType(rawValue: typeRawValue)
     else { return }
+    AppLog.audio.notice("interruption type=\(typeRawValue)")
     switch type {
     case .began:
       // The system has already stopped our audio, so completions may never arrive.

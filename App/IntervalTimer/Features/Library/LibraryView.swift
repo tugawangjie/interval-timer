@@ -10,6 +10,7 @@
 
 import IntervalCore
 import SwiftUI
+import os
 
 /// The library screen, the root of the app.
 struct LibraryView: View {
@@ -17,7 +18,15 @@ struct LibraryView: View {
   @State private var detail: RoutineSpec?
   @State private var editor: EditorRequest?
   @State private var running: RoutineSpec?
+  /// The screen to present once the detail sheet has finished dismissing.
+  @State private var afterDetail: AfterDetail?
   private let environment: AppEnvironment
+
+  /// What to present after the detail sheet is gone.
+  private enum AfterDetail {
+    case run(RoutineSpec)
+    case edit(RoutineSpec)
+  }
 
   /// What the editor sheet opens with.
   private struct EditorRequest: Identifiable {
@@ -50,7 +59,7 @@ struct LibraryView: View {
         }
       }
     }
-    .sheet(item: $detail) { routine in
+    .sheet(item: $detail, onDismiss: presentAfterDetail) { routine in
       RoutineDetailView(
         routine: routine,
         onStart: { open(routine, thenRun: true) },
@@ -64,7 +73,13 @@ struct LibraryView: View {
           cuePlayer: environment.cuePlayer)
       ) { _ in editor = nil }
     }
-    .fullScreenCover(item: $running, onDismiss: viewModel.reload) { routine in
+    .fullScreenCover(
+      item: $running,
+      onDismiss: {
+        AppLog.run.notice("run cover dismissed")
+        viewModel.reload()
+      }
+    ) { routine in
       RunView(routine: routine, environment: environment) { running = nil }
     }
     .alert(deleteTitle, isPresented: deleteDialogBinding) {
@@ -133,11 +148,26 @@ struct LibraryView: View {
       set: { if !$0 { viewModel.cancelDelete() } })
   }
 
-  /// Closes the detail sheet, then presents the editor or run screen once it is gone.
+  /// Closes the detail sheet and records what to present once its dismissal has completed.
+  ///
+  /// Presenting while the sheet is still animating away makes UIKit tear the new presentation
+  /// down again, which closed the run screen right after Start on a device.
   private func open(_ routine: RoutineSpec, thenRun: Bool) {
+    afterDetail = thenRun ? .run(routine) : .edit(routine)
     detail = nil
-    Task { @MainActor in
-      if thenRun { running = routine } else { editor = EditorRequest(routine: routine) }
+  }
+
+  /// Presents the screen requested by ``open(_:thenRun:)``, if any.
+  private func presentAfterDetail() {
+    guard let next = afterDetail else { return }
+    afterDetail = nil
+    switch next {
+    case .run(let routine):
+      AppLog.run.notice("presenting run")
+      running = routine
+    case .edit(let routine):
+      AppLog.run.notice("presenting editor")
+      editor = EditorRequest(routine: routine)
     }
   }
 }

@@ -11,6 +11,7 @@
 import ActivityKit
 import Foundation
 import IntervalCore
+import os
 
 /// Drives the real workout Live Activity through ActivityKit.
 ///
@@ -38,12 +39,17 @@ final class ActivityKitController: LiveActivityControlling {
 
   func start(name: String, state: WorkoutActivityState) {
     end()
-    guard areActivitiesEnabled() else { return }
+    guard areActivitiesEnabled() else {
+      AppLog.liveActivity.notice("start skipped: activities disabled")
+      return
+    }
     do {
       activity = try Activity.request(
         attributes: WorkoutActivityAttributes(routineName: name),
         content: ActivityContent(state: state, staleDate: nil))
+      AppLog.liveActivity.notice("started")
     } catch {
+      AppLog.liveActivity.error("request failed: \(String(describing: error), privacy: .public)")
       activity = nil
     }
   }

@@ -19,9 +19,13 @@ final class RunTests: ITUITestCase {
   private var done: DoneScreen { DoneScreen(app: app) }
 
   @MainActor
-  private func launchAndStart(cueLog: Bool = false, fakeLiveActivity: Bool = false) {
+  private func launchAndStart(
+    cueLog: Bool = false, fakeLiveActivity: Bool = false, animated: Bool = false
+  ) {
     launch(
-      ITLaunchOptions(fixture: "short", cueLog: cueLog, fakeLiveActivity: fakeLiveActivity))
+      ITLaunchOptions(
+        fixture: "short", cueLog: cueLog, fakeLiveActivity: fakeLiveActivity,
+        animated: animated))
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.row(0).waitForExistence(timeout: 20))
     library.openDetail(row: 0)
@@ -50,6 +54,14 @@ final class RunTests: ITUITestCase {
     return XCTWaiter().wait(
       for: [XCTNSPredicateExpectation(predicate: predicate, object: element)], timeout: duration)
       == .timedOut
+  }
+
+  /// With animations on, as on a device, the run screen must stay up after Start (device bug).
+  @MainActor
+  func test_run_staysOpenAfterStartWithAnimations() {
+    launchAndStart(animated: true)
+    Thread.sleep(forTimeInterval: 4)
+    XCTAssertTrue(run.isShowing(timeout: 1))
   }
 
   @MainActor

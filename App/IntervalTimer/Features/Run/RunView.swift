@@ -51,7 +51,10 @@ struct RunView: View {
     .onAppear { viewModel.start() }
     .onDisappear { viewModel.viewDidDisappear() }
     .onChange(of: viewModel.phase) { _, phase in
-      if phase == .stopped { onClose() }
+      if phase == .stopped {
+        AppLog.run.notice("phase stopped, closing run screen")
+        onClose()
+      }
     }
   }
 
