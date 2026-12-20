@@ -115,7 +115,7 @@ final class RunTests: ITUITestCase {
 
     run.stopAndConfirm()
 
-    XCTAssertTrue(element(.libraryDetailStart).waitForExistence(timeout: 5))
+    XCTAssertTrue(LibraryScreen(app: app).row(0).waitForExistence(timeout: 5))
     XCTAssertFalse(run.countdown.exists)
     XCTAssertFalse(cueLog.contains("finish"))
   }
@@ -127,7 +127,7 @@ final class RunTests: ITUITestCase {
 
     done.tapBack()
 
-    XCTAssertTrue(element(.libraryDetailStart).waitForExistence(timeout: 5))
+    XCTAssertTrue(LibraryScreen(app: app).row(0).waitForExistence(timeout: 5))
   }
 
   @MainActor
