@@ -37,10 +37,19 @@ class ITUITestCase: XCTestCase {
   @MainActor
   func launch(_ options: ITLaunchOptions = ITLaunchOptions()) {
     lastOptions = options
-    if app.state != .notRunning { app.terminate() }
-    app = XCUIApplication()
-    app.launchArguments = options.arguments(storeURL: storeURL)
-    app.launch()
+    // A cold simulator occasionally starts the app with an empty window; a second launch recovers.
+    for _ in 0..<2 {
+      if app.state != .notRunning { app.terminate() }
+      app = XCUIApplication()
+      app.launchArguments = options.arguments(storeURL: storeURL)
+      app.launch()
+      let library = app.descendants(matching: .any).matching(
+        NSPredicate(
+          format: "identifier IN %@",
+          [AccessibilityID.libraryList.identifier, AccessibilityID.libraryEmptyState.identifier])
+      ).firstMatch
+      if library.waitForExistence(timeout: 15) { return }
+    }
   }
 
   /// Force-quits and relaunches against the same store, without resetting it.
