@@ -3,7 +3,7 @@
 //  IntervalTimer
 //
 //  Purpose: Parsed launch arguments that switch on deterministic test hooks.
-//  Owner: T02 Contracts (plan.md 4.9); parsing lands in T09
+//  Owner: T09 UI test infrastructure (plan.md 4.9)
 //  Depends on: none
 //  Must not import: SwiftUI
 //
@@ -46,11 +46,24 @@ public struct LaunchOptions: Equatable, Sendable {
 
   /// Parses a process argument list such as `ProcessInfo.processInfo.arguments`.
   ///
-  /// Final behavior (task T09): unknown arguments are ignored, and a value flag with no value
-  /// (`-storeURL` as the last argument) is treated as absent.
-  /// - Note: This is a stub that returns all defaults until task T09.
+  /// Unknown arguments are ignored. A value flag with no value (`-storeURL` as the last
+  /// argument, or followed by another flag) is treated as absent.
+  /// - Parameter arguments: The raw argument vector, including the executable path.
   public init(arguments: [String]) {
-    // TODO(T09): parse the arguments in plan.md 4.9.
-    self.init()
+    func value(after flag: String) -> String? {
+      guard let index = arguments.lastIndex(of: flag), index + 1 < arguments.count else {
+        return nil
+      }
+      let candidate = arguments[index + 1]
+      return candidate.isEmpty || candidate.hasPrefix("-") ? nil : candidate
+    }
+    self.init(
+      isUITesting: arguments.contains("-uiTesting"),
+      storeURL: value(after: "-storeURL").map { URL(fileURLWithPath: $0) },
+      resetStore: arguments.contains("-resetStore"),
+      skipSample: arguments.contains("-skipSample"),
+      fixture: value(after: "-fixture"),
+      cueLog: arguments.contains("-cueLog"),
+      fakeLiveActivity: arguments.contains("-fakeLiveActivity"))
   }
 }
