@@ -15,7 +15,7 @@ import Testing
 @testable import IntervalTimer
 
 @MainActor
-private final class FakeRoutineStore: RoutineStoring {
+private final class EditorRecordingStore: RoutineStoring {
   var saved: [RoutineSpec] = []
   var shouldFail = false
 
@@ -30,7 +30,7 @@ private final class FakeRoutineStore: RoutineStoring {
 
 @MainActor
 private func makeViewModel(
-  routine: RoutineSpec? = nil, store: FakeRoutineStore = FakeRoutineStore(),
+  routine: RoutineSpec? = nil, store: EditorRecordingStore = EditorRecordingStore(),
   player: RecordingCuePlayer = RecordingCuePlayer()
 ) -> EditorViewModel {
   EditorViewModel(routine: routine, store: store, cuePlayer: player)
@@ -202,7 +202,7 @@ struct EditorViewModelTests {
 
   @Test("Save writes the draft when valid")
   func saveWritesDraft() {
-    let store = FakeRoutineStore()
+    let store = EditorRecordingStore()
     let viewModel = makeViewModel(store: store)
     viewModel.draft.name = "Saved"
 
@@ -212,7 +212,7 @@ struct EditorViewModelTests {
 
   @Test("Save does nothing while invalid")
   func saveBlockedWhenInvalid() {
-    let store = FakeRoutineStore()
+    let store = EditorRecordingStore()
     let viewModel = makeViewModel(store: store)
     viewModel.draft.name = ""
 
@@ -222,7 +222,7 @@ struct EditorViewModelTests {
 
   @Test("A store failure is reported")
   func saveFailureReported() {
-    let store = FakeRoutineStore()
+    let store = EditorRecordingStore()
     store.shouldFail = true
     let viewModel = makeViewModel(store: store)
 
