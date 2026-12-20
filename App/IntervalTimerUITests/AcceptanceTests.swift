@@ -42,7 +42,7 @@ final class AcceptanceTests: ITUITestCase {
   func test_createRoutine_runWithPause_finishAndReturnToLibrary() {
     launch(ITLaunchOptions(cueLog: true))
     XCTAssertTrue(library.emptyCreateButton.waitForExistence(timeout: wait))
-    library.emptyCreateButton.tap()
+    library.openEditorFromEmptyState()
     XCTAssertTrue(editor.nameField.waitForExistence(timeout: wait))
     editor.setName("Journey")
     editor.setLabel("Go", for: .cycle(index: 0))

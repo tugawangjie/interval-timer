@@ -78,8 +78,17 @@ struct EditorScreen {
     return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
   }
 
-  /// Taps Save.
-  func tapSave() { saveButton.tap() }
+  /// Taps Save and waits for the editor to close.
+  ///
+  /// A tap that lands while the form is still settling is dropped, so it is repeated.
+  func tapSave() {
+    for _ in 0..<3 {
+      saveButton.tap()
+      let closed = XCTNSPredicateExpectation(
+        predicate: NSPredicate(format: "exists == false"), object: nameField)
+      if XCTWaiter().wait(for: [closed], timeout: 5) == .completed { return }
+    }
+  }
 
   /// Taps Cancel.
   func tapCancel() { find(.editorCancel).tap() }

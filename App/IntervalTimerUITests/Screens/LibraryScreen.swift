@@ -36,6 +36,17 @@ struct LibraryScreen {
     emptyState.waitForExistence(timeout: timeout)
   }
 
+  /// Taps the empty-state create button until the editor opens.
+  ///
+  /// A tap that lands while the screen is still settling is dropped, so it is repeated.
+  func openEditorFromEmptyState() {
+    let name = find(.editorName)
+    for _ in 0..<3 {
+      emptyCreateButton.tap()
+      if name.waitForExistence(timeout: 5) { return }
+    }
+  }
+
   /// Taps the toolbar "+" button.
   func tapAdd() { addButton.tap() }
 

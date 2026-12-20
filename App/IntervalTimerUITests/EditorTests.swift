@@ -18,7 +18,7 @@ final class EditorTests: ITUITestCase {
     launch(options)
     let library = LibraryScreen(app: app)
     XCTAssertTrue(library.emptyCreateButton.waitForExistence(timeout: wait))
-    library.emptyCreateButton.tap()
+    library.openEditorFromEmptyState()
     let editor = EditorScreen(app: app)
     XCTAssertTrue(editor.nameField.waitForExistence(timeout: wait))
     return editor
