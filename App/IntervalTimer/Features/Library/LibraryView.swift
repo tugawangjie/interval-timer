@@ -17,8 +17,7 @@ struct LibraryView: View {
   @State private var detail: RoutineSpec?
   @State private var editor: EditorRequest?
   @State private var running: RoutineSpec?
-  private let store: any RoutineStoring
-  private let cuePlayer: any CuePlaying
+  private let environment: AppEnvironment
 
   /// What the editor sheet opens with.
   private struct EditorRequest: Identifiable {
@@ -27,11 +26,10 @@ struct LibraryView: View {
     let routine: RoutineSpec?
   }
 
-  /// Creates the library over a store; the cue player lets the editor preview sounds.
-  init(store: any RoutineStoring, cuePlayer: any CuePlaying) {
-    self.store = store
-    self.cuePlayer = cuePlayer
-    _viewModel = State(initialValue: LibraryViewModel(store: store))
+  /// Creates the library over the environment; the run and editor screens use its other services.
+  init(environment: AppEnvironment) {
+    self.environment = environment
+    _viewModel = State(initialValue: LibraryViewModel(store: environment.routineStore))
   }
 
   var body: some View {
@@ -61,11 +59,13 @@ struct LibraryView: View {
     }
     .sheet(item: $editor, onDismiss: viewModel.reload) { request in
       EditorView(
-        viewModel: EditorViewModel(routine: request.routine, store: store, cuePlayer: cuePlayer)
+        viewModel: EditorViewModel(
+          routine: request.routine, store: environment.routineStore,
+          cuePlayer: environment.cuePlayer)
       ) { _ in editor = nil }
     }
     .fullScreenCover(item: $running, onDismiss: viewModel.reload) { routine in
-      PlaceholderRunView(routine: routine)
+      RunView(routine: routine, environment: environment) { running = nil }
     }
     .alert(deleteTitle, isPresented: deleteDialogBinding) {
       Button(LibraryStrings.delete, role: .destructive) { viewModel.confirmDelete() }
