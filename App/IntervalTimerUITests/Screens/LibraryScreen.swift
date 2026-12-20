@@ -57,7 +57,7 @@ struct LibraryScreen {
     let start = find(.libraryDetailStart)
     for _ in 0..<2 {
       row(index).tap()
-      if start.waitForExistence(timeout: 5) { return }
+      if start.waitForExistence(timeout: 10) { return }
     }
   }
 

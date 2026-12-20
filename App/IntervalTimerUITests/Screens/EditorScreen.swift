@@ -120,12 +120,30 @@ struct EditorScreen {
     }
   }
 
-  private func replaceText(of field: XCUIElement, with text: String) {
-    field.tap()
+  /// Replaces the text of a field.
+  func replaceText(of field: XCUIElement, with text: String) {
+    clearText(of: field)
+    field.typeText(text)
+  }
+
+  /// Empties a field, leaving it focused.
+  func clearText(of field: XCUIElement) {
+    focus(field)
     if let current = field.value as? String, !current.isEmpty {
       field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
     }
-    field.typeText(text)
+  }
+
+  /// Taps a field until it has keyboard focus.
+  ///
+  /// Typing before focus arrives fails with "no keyboard focus", so the tap is repeated.
+  private func focus(_ field: XCUIElement) {
+    let focused = NSPredicate(format: "hasKeyboardFocus == true")
+    for _ in 0..<3 {
+      field.tap()
+      let expectation = XCTNSPredicateExpectation(predicate: focused, object: field)
+      if XCTWaiter().wait(for: [expectation], timeout: 3) == .completed { return }
+    }
   }
 
   private func find(_ id: AccessibilityID) -> XCUIElement {

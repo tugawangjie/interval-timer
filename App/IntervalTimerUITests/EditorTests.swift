@@ -25,14 +25,6 @@ final class EditorTests: ITUITestCase {
   }
 
   @MainActor
-  private func clear(_ field: XCUIElement) {
-    field.tap()
-    if let current = field.value as? String, !current.isEmpty {
-      field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count))
-    }
-  }
-
-  @MainActor
   func test_createSampleRoutineAndPersistAcrossRelaunch() {
     let editor = openNewRoutine()
 
@@ -78,14 +70,14 @@ final class EditorTests: ITUITestCase {
     editor.setDuration(minutes: 0, seconds: 30, for: .cycle(index: 0))
     XCTAssertTrue(editor.waitForSave(enabled: true))
 
-    clear(editor.reveal(.editorInterval(.cycle(index: 0), .label)))
+    editor.clearText(of: editor.reveal(.editorInterval(.cycle(index: 0), .label)))
     XCTAssertTrue(editor.waitForSave(enabled: false))
     XCTAssertTrue(
       editor.reveal(.editorInterval(.cycle(index: 0), .issue)).waitForExistence(timeout: wait))
     editor.setLabel("Work", for: .cycle(index: 0))
     XCTAssertTrue(editor.waitForSave(enabled: true))
 
-    clear(editor.reveal(.editorName))
+    editor.clearText(of: editor.reveal(.editorName))
     XCTAssertTrue(editor.waitForSave(enabled: false))
     XCTAssertTrue(element(.editorNameIssue).waitForExistence(timeout: wait))
   }
