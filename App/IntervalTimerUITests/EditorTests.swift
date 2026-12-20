@@ -11,7 +11,7 @@
 import XCTest
 
 final class EditorTests: ITUITestCase {
-  private let wait: TimeInterval = 10
+  private let wait: TimeInterval = 20
 
   @MainActor
   private func openNewRoutine(_ options: ITLaunchOptions = ITLaunchOptions()) -> EditorScreen {

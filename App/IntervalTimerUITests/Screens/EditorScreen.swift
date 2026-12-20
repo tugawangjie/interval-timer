@@ -118,11 +118,18 @@ struct EditorScreen {
   /// Drags start at the right edge so they never land on a picker wheel.
   func reveal(_ id: AccessibilityID) -> XCUIElement {
     let element = find(id)
+    let top: CGFloat = 140  // Below the navigation bar.
+    let bottom = app.frame.height - 130  // Above the pinned total bar.
     var attempts = 0
-    while !(element.exists && element.isHittable) && attempts < 30 {
-      let scrollingDown = attempts < 12
-      let from = CGVector(dx: 0.99, dy: scrollingDown ? 0.7 : 0.35)
-      let to = CGVector(dx: 0.99, dy: scrollingDown ? 0.35 : 0.7)
+    while attempts < 30 {
+      if element.exists && element.isHittable {
+        let frame = element.frame
+        if frame.minY >= top && frame.maxY <= bottom { break }
+      }
+      let isAbove = element.exists && element.frame.minY < top
+      let scrollingUp = isAbove || (!element.exists && attempts >= 12)
+      let from = CGVector(dx: 0.99, dy: scrollingUp ? 0.35 : 0.7)
+      let to = CGVector(dx: 0.99, dy: scrollingUp ? 0.7 : 0.35)
       app.coordinate(withNormalizedOffset: from).press(
         forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: to))
       attempts += 1
