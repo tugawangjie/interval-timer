@@ -55,8 +55,8 @@ Exact dependencies are on each card; the drawing is a summary.
 | T12 | Run feature | 2 | T03, T04, T05, T08, T09 | done |
 | T13 | End-to-end acceptance UI suite | 3 | T10, T11, T12 | done |
 | T14 | Continuous integration | 3 | T10, T11, T12 | done |
-| T15 | Device verification and visual polish | 4 | T13 | in progress: checklist written in `docs/device-checklist.md`; needs a human with a physical iPhone to run it and fill in results |
-| T16 | Final review gate | 4 | T13, T14, T15 | in progress: code review done and fixes merged, README updated; needs T15 results, a green `make test-ui-repeat` and CI run, and sign-off |
+| T15 | Device verification and visual polish | 4 | T13 | in progress: simulator visual pass done and recorded in `docs/visual-polish.md` (2 issues fixed); device checklist in `docs/device-checklist.md` still needs a human with a physical iPhone |
+| T16 | Final review gate | 4 | T13, T14, T15 | in progress: code review, lint (0 warnings), core coverage 99.76%, `make test-app` and a full `make test-ui` (25 tests) green, test matrix complete with PENDING device items, README updated; needs T15 device results, a `make test-ui-repeat` run and CI run, and sign-off |
 
 ---
 
@@ -341,9 +341,9 @@ Things automation cannot do; each is a prerequisite for closing T15 and T16.
 
 - Run the device audio spike in `docs/audio-spike.md` on a physical iPhone and record which ducking approach works.
 - Listen to all 8 bundled sounds and the finish sound, and judge whether the synthesized set is acceptable or should be replaced.
-- Check the Live Activity visually on the lock screen and Dynamic Island, in running, paused, finish, and stop states.
-- Do the visual polish pass at XXL Dynamic Type and in dark mode on small and large iPhones.
-- Review CI speed: the UI suite takes about 15 minutes; decide whether to shard it or trim the repeat run.
+- Check the real Live Activity on the lock screen and Dynamic Island, in running, paused, finish, and stop states (rendered views were checked in light and dark only).
+- Repeat the visual polish pass on a physical iPhone, and check the real Live Activity (the simulator pass in `docs/visual-polish.md` covers screens and rendered widget views only).
+- Run `make test-ui-repeat` (3 iterations; one full UI run took about 20 minutes locally) and review CI speed: decide whether to shard it or trim the repeat run.
 - Work through `docs/device-checklist.md`, fill in every result, then sign off T16.
 
 ## Wave 4 - Verification and release readiness
