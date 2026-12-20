@@ -37,6 +37,12 @@ final class RunViewModel {
   /// How long the finish sound may play before audio is torn down. Sounds are under 2 seconds.
   static let finishTeardownDelay: Duration = .milliseconds(2500)
 
+  /// The delayed audio teardown of the run that finished last, if it has not fired yet.
+  ///
+  /// The cue player is shared, so a new run cancels it; otherwise starting a workout within the
+  /// delay would have its audio torn down underneath it.
+  static var pendingFinishTeardown: Task<Void, Never>?
+
   /// Lifecycle phase.
   private(set) var phase: Phase = .running
   /// Label of the current interval, or "Get ready".
@@ -101,6 +107,8 @@ final class RunViewModel {
   func start() {
     guard !hasStarted else { return }
     hasStarted = true
+    Self.pendingFinishTeardown?.cancel()
+    Self.pendingFinishTeardown = nil
     try? cuePlayer.prepare()
     cuePlayer.onInterruption = { [weak self] in self?.pause() }
     idleTimer.setIdleTimerDisabled(true)
@@ -200,8 +208,11 @@ final class RunViewModel {
       player.teardown()
     } else {
       let delay = finishTeardownDelay
-      Task { @MainActor in
+      Self.pendingFinishTeardown?.cancel()
+      Self.pendingFinishTeardown = Task { @MainActor in
         try? await Task.sleep(for: delay)
+        guard !Task.isCancelled else { return }
+        Self.pendingFinishTeardown = nil
         player.teardown()
       }
     }

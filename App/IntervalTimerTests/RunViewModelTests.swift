@@ -36,13 +36,13 @@ struct RunViewModelTests {
     let idle: FakeIdleTimer
     let model: RunViewModel
 
-    init() {
+    init(finishTeardownDelay: Duration = .zero) {
       cues = FakeRunCuePlayer(log: log)
       activity = FakeRunLiveActivity(log: log)
       idle = FakeIdleTimer(log: log)
       model = RunViewModel(
         routine: RunViewModelTests.routine, clock: clock, cuePlayer: cues, liveActivity: activity,
-        idleTimer: idle, pollInterval: nil, finishTeardownDelay: .zero)
+        idleTimer: idle, pollInterval: nil, finishTeardownDelay: finishTeardownDelay)
     }
 
     /// Moves the clock and processes events, as the poll loop would.
@@ -265,6 +265,20 @@ struct RunViewModelTests {
     #expect(
       fixture.log.events.suffix(4) == ["cue.finish", "activity.end", "idle.on", "audio.teardown"])
     #expect(fixture.log.events(withPrefix: "activity.end").count == 1)
+  }
+
+  @Test("Starting a run cancels the previous run's delayed audio teardown")
+  func newRunCancelsPendingFinishTeardown() {
+    let first = Fixture(finishTeardownDelay: .seconds(3600))
+    first.model.start()
+    first.advance(11)
+    #expect(RunViewModel.pendingFinishTeardown != nil)
+
+    let second = Fixture()
+    second.model.start()
+
+    #expect(RunViewModel.pendingFinishTeardown == nil)
+    #expect(first.log.events(withPrefix: "audio.teardown").isEmpty)
   }
 
   @Test("Leaving the screen mid-run releases everything once")
