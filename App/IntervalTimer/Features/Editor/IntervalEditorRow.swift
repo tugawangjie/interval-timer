@@ -55,12 +55,22 @@ struct IntervalEditorRow: View {
       Button {
         isShowingCuePicker = true
       } label: {
-        HStack {
-          Text(EditorStrings.cueRow).foregroundStyle(.primary)
-          Spacer()
-          Text(EditorStrings.cueSummary(interval.cue)).foregroundStyle(.secondary)
-          Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
-            .foregroundStyle(.tertiary)
+        // At large Dynamic Type the summary would wrap mid-word, so stack it under the title instead.
+        ViewThatFits(in: .horizontal) {
+          HStack {
+            Text(EditorStrings.cueRow).foregroundStyle(.primary)
+            Spacer()
+            cueSummaryText.lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            cueChevron
+          }
+          VStack(alignment: .leading, spacing: 2) {
+            HStack {
+              Text(EditorStrings.cueRow).foregroundStyle(.primary)
+              Spacer()
+              cueChevron
+            }
+            cueSummaryText
+          }
         }
         .contentShape(Rectangle())
       }
@@ -77,5 +87,14 @@ struct IntervalEditorRow: View {
       }
     }
     .padding(.vertical, 4)
+  }
+
+  private var cueSummaryText: some View {
+    Text(EditorStrings.cueSummary(interval.cue)).foregroundStyle(.secondary)
+  }
+
+  private var cueChevron: some View {
+    Image(systemName: "chevron.right").font(.footnote.weight(.semibold))
+      .foregroundStyle(.tertiary)
   }
 }
