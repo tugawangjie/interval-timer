@@ -18,7 +18,7 @@ public enum RoutineStoreError: Error, Equatable, Sendable {
 
 /// Saves, loads, duplicates, and deletes routines.
 ///
-/// The concrete SwiftData store (task T07) and test fakes conform to this. Views and editors
+/// The concrete SwiftData store and test fakes conform to this. Views and editors
 /// work on ``RoutineSpec`` drafts; only the store touches persistence types.
 @MainActor
 public protocol RoutineStoring: AnyObject {

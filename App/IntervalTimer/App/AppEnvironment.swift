@@ -3,7 +3,7 @@
 //  IntervalTimer
 //
 //  Purpose: Dependency container handing services to features.
-//  Owner: T09 UI test infrastructure (plan.md 4.9); real services swapped in at the end of Wave 1
+//  Owner: T09 UI test infrastructure (plan.md 4.9)
 //  Depends on: LaunchOptions, CuePlaying, LiveActivityControlling, IdleTimerControlling, RoutineStoring, WorkoutClock
 //  Must not import: n/a
 //

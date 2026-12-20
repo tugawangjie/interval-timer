@@ -15,7 +15,7 @@ import Foundation
 /// Execution order (Spec: Domain model): warmup once, then ``cycle`` repeated ``cycleCount``
 /// times, then cooldown once. Values are drafts and may be invalid until checked by
 /// ``Validation``.
-/// - Note: `totalDuration` is added by task T03 and excludes the get-ready countdown.
+/// - Note: `totalDuration` excludes the get-ready countdown.
 public struct RoutineSpec: Codable, Hashable, Sendable, Identifiable {
   /// Stable identity used to find the routine in the store.
   public var id: UUID

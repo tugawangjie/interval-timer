@@ -2,7 +2,7 @@
 //  AppEnvironmentTests.swift
 //  IntervalTimerTests
 //
-//  Purpose: Checks the environment skeleton wires every service and stubs honor their contracts.
+//  Purpose: Checks the environment wires every service and the test-hook fakes honor their contracts.
 //  Owner: T02 Contracts (plan.md 4.9)
 //  Depends on: AppEnvironment, LaunchOptions
 //  Must not import: n/a

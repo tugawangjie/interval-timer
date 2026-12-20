@@ -2,7 +2,7 @@
 //  ContractsTests.swift
 //  IntervalCoreTests
 //
-//  Purpose: Checks the parts of the T02 contracts that are real data, not stubs.
+//  Purpose: Checks the shared contracts that are plain data: clock, Live Activity state, limits, and sounds.
 //  Owner: T02 Contracts
 //  Depends on: ManualClock, WorkoutActivityState, Limits, SoundID
 //  Must not import: n/a

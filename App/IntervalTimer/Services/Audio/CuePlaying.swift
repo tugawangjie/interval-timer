@@ -12,7 +12,7 @@ import IntervalCore
 
 /// Plays the audible cues of a workout.
 ///
-/// The real implementation (`AudioCueService`, task T05) is the only type that touches
+/// The real implementation (`AudioCueService`) is the only type that touches
 /// `AVAudioSession`, `AVAudioPlayer`, and `AVSpeechSynthesizer`. Spec: Audio and background behavior.
 @MainActor
 public protocol CuePlaying: AnyObject {
