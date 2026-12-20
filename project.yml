@@ -88,6 +88,8 @@ targets:
       - path: App/IntervalTimerUITests
         excludes:
           - "**/.gitkeep"
+      # UI tests cannot import the app module, so the identifier enum is compiled into both.
+      - path: App/IntervalTimer/Support/AccessibilityID.swift
     dependencies:
       - target: IntervalTimer
     settings:
