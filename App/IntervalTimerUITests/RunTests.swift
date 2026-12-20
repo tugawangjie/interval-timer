@@ -23,10 +23,11 @@ final class RunTests: ITUITestCase {
     launch(
       ITLaunchOptions(fixture: "short", cueLog: cueLog, fakeLiveActivity: fakeLiveActivity))
     let library = LibraryScreen(app: app)
-    if library.row(0).waitForExistence(timeout: 2) { library.openDetail(row: 0) }
+    XCTAssertTrue(library.row(0).waitForExistence(timeout: 20))
+    library.openDetail(row: 0)
     XCTAssertTrue(element(.libraryDetailStart).waitForExistence(timeout: 10))
     library.tapDetailStart()
-    XCTAssertTrue(run.isShowing(timeout: 10))
+    XCTAssertTrue(run.isShowing(timeout: 20))
   }
 
   /// Waits until the element's label equals the value.

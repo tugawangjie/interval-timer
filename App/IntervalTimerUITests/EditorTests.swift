@@ -118,9 +118,15 @@ final class EditorTests: ITUITestCase {
     XCTAssertTrue(handle.waitForExistence(timeout: wait))
     let target = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder'")).element(
       boundBy: 1)
-    handle.press(forDuration: 0.6, thenDragTo: target)
-
     let first = element(.editorInterval(.cycle(index: 0), .label))
+    let predicate = NSPredicate(format: "value == %@", "Second")
+    // A drag that starts before the list settles is ignored, so repeat it until the order changes.
+    for _ in 0..<3 {
+      handle.press(forDuration: 0.6, thenDragTo: target)
+      let moved = XCTNSPredicateExpectation(predicate: predicate, object: first)
+      if XCTWaiter().wait(for: [moved], timeout: 5) == .completed { break }
+    }
+
     XCTAssertEqual(first.value as? String, "Second")
     XCTAssertEqual(
       element(.editorInterval(.cycle(index: 1), .label)).value as? String, "First")

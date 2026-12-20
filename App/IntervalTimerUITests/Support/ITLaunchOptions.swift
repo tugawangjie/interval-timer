@@ -22,17 +22,20 @@ struct ITLaunchOptions {
   var cueLog = false
   /// Adds `-fakeLiveActivity`.
   var fakeLiveActivity = false
+  /// Adds `-UIPreferredContentSizeCategoryName <category>` to force a Dynamic Type size.
+  var contentSizeCategory: String?
 
   /// Creates options; every parameter has the default used by most tests.
   init(
     resetStore: Bool = true, skipSample: Bool = true, fixture: String? = nil,
-    cueLog: Bool = false, fakeLiveActivity: Bool = false
+    cueLog: Bool = false, fakeLiveActivity: Bool = false, contentSizeCategory: String? = nil
   ) {
     self.resetStore = resetStore
     self.skipSample = skipSample
     self.fixture = fixture
     self.cueLog = cueLog
     self.fakeLiveActivity = fakeLiveActivity
+    self.contentSizeCategory = contentSizeCategory
   }
 
   /// The argument vector for these options and the given store file.
@@ -43,6 +46,9 @@ struct ITLaunchOptions {
     if let fixture { result += ["-fixture", fixture] }
     if cueLog { result.append("-cueLog") }
     if fakeLiveActivity { result.append("-fakeLiveActivity") }
+    if let contentSizeCategory {
+      result += ["-UIPreferredContentSizeCategoryName", contentSizeCategory]
+    }
     return result
   }
 }

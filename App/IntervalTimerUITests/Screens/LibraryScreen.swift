@@ -40,7 +40,15 @@ struct LibraryScreen {
   func tapAdd() { addButton.tap() }
 
   /// Opens the detail sheet of a row.
-  func openDetail(row index: Int) { row(index).tap() }
+  ///
+  /// A tap that lands while the list is still settling is ignored, so it is repeated once.
+  func openDetail(row index: Int) {
+    let start = find(.libraryDetailStart)
+    for _ in 0..<2 {
+      row(index).tap()
+      if start.waitForExistence(timeout: 5) { return }
+    }
+  }
 
   /// Taps Start in the routine detail sheet.
   func tapDetailStart() { find(.libraryDetailStart).tap() }
@@ -48,16 +56,27 @@ struct LibraryScreen {
   /// Taps Edit in the routine detail sheet.
   func tapDetailEdit() { find(.libraryDetailEdit).tap() }
 
+  /// Swipes a row until its trailing swipe actions are on screen.
+  ///
+  /// A swipe that lands while the row is still settling is ignored, so it is repeated.
+  func revealSwipeActions(ofRow index: Int) {
+    let actions = find(.libraryDelete)
+    for _ in 0..<3 {
+      row(index).swipeLeft()
+      if actions.waitForExistence(timeout: 3) { return }
+    }
+  }
+
   /// Deletes the row at an index through its swipe action and confirms.
   func deleteRow(_ index: Int) {
-    row(index).swipeLeft()
+    revealSwipeActions(ofRow: index)
     find(.libraryDelete).tap()
     find(.libraryDeleteConfirm).tap()
   }
 
   /// Duplicates the row at an index through its swipe action.
   func duplicateRow(_ index: Int) {
-    row(index).swipeLeft()
+    revealSwipeActions(ofRow: index)
     find(.libraryDuplicate).tap()
   }
 

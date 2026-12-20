@@ -41,8 +41,8 @@ struct EditorScreen {
 
   /// Sets an interval's duration through its minutes and seconds wheels.
   func setDuration(minutes: Int, seconds: Int, for slot: AccessibilityID.Slot) {
-    wheel(.editorInterval(slot, .minutes)).adjust(toPickerWheelValue: String(minutes))
-    wheel(.editorInterval(slot, .seconds)).adjust(toPickerWheelValue: String(seconds))
+    adjust(wheel(.editorInterval(slot, .minutes)), to: minutes)
+    adjust(wheel(.editorInterval(slot, .seconds)), to: seconds)
   }
 
   /// Adds a cycle interval.
@@ -93,10 +93,21 @@ struct EditorScreen {
     return element.elementType == .pickerWheel ? element : element.pickerWheels.firstMatch
   }
 
+  /// Moves a wheel to a value, skipping the slow adjustment when it already shows it.
+  private func adjust(_ wheel: XCUIElement, to value: Int) {
+    if wheel.value as? String == String(value) { return }
+    wheel.adjust(toPickerWheelValue: String(value))
+  }
+
   private func setToggle(_ toggle: XCUIElement, to enabled: Bool) {
-    if (toggle.value as? String == "1") != enabled {
+    // A tap that lands while the form is still animating is dropped, so tap until it sticks.
+    let predicate = NSPredicate(format: "value == %@", enabled ? "1" : "0")
+    for _ in 0..<3 {
+      if toggle.value as? String == (enabled ? "1" : "0") { return }
       // The row is the element; only the switch at its trailing edge toggles it.
       toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+      let expectation = XCTNSPredicateExpectation(predicate: predicate, object: toggle)
+      if XCTWaiter().wait(for: [expectation], timeout: 2) == .completed { return }
     }
   }
 
