@@ -3,6 +3,11 @@
 
 SIMULATOR ?= iPhone 17 Pro
 DESTINATION = platform=iOS Simulator,name=$(SIMULATOR)
+# Optional: set RESULT_DIR to also write .xcresult bundles there (CI uploads them on failure).
+# Optional: set SWIFT_TEST_FLAGS (for example --enable-code-coverage) for test-core.
+RESULT_DIR ?=
+SWIFT_TEST_FLAGS ?=
+RESULT_BUNDLE = $(if $(RESULT_DIR),-resultBundlePath '$(RESULT_DIR)/$(1).xcresult')
 PROJECT = IntervalTimer.xcodeproj
 SWIFT_DIRS = App Packages/IntervalCore/Sources Packages/IntervalCore/Tests
 
@@ -22,15 +27,17 @@ format:
 	swift format format --in-place --recursive $(SWIFT_DIRS)
 
 test-core:
-	cd Packages/IntervalCore && swift test
+	cd Packages/IntervalCore && swift test $(SWIFT_TEST_FLAGS)
 
 test-app: generate
 	xcodebuild test -project $(PROJECT) -scheme IntervalTimer \
-		-destination '$(DESTINATION)' -only-testing:IntervalTimerTests
+		-destination '$(DESTINATION)' -only-testing:IntervalTimerTests \
+		$(call RESULT_BUNDLE,app-tests)
 
 test-ui: generate
 	xcodebuild test -project $(PROJECT) -scheme IntervalTimer \
-		-destination '$(DESTINATION)' -only-testing:IntervalTimerUITests
+		-destination '$(DESTINATION)' -only-testing:IntervalTimerUITests \
+		$(call RESULT_BUNDLE,ui-tests)
 
 test-ui-repeat: generate
 	xcodebuild test -project $(PROJECT) -scheme IntervalTimer \

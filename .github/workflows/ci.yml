@@ -1,0 +1,98 @@
+# Purpose: run lint and every test layer on each push and pull request (plan.md section 6).
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Pinned explicitly; see the macos-26 image readme for installed versions.
+  XCODE_VERSION: "26.6"
+  # Must exist on the runner image; the Makefile default is the same device.
+  SIMULATOR: iPhone 17 Pro
+  RESULT_DIR: ${{ github.workspace }}/build/results
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
+          swift --version
+
+      - name: Cache SwiftPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            Packages/IntervalCore/.build
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+          key: spm-${{ runner.os }}-${{ env.XCODE_VERSION }}-${{ hashFiles('Packages/**/Package.swift', 'Packages/**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-${{ env.XCODE_VERSION }}-
+
+      - name: Bootstrap
+        run: |
+          mkdir -p "$RESULT_DIR"
+          make bootstrap
+
+      - name: Lint
+        run: make lint
+
+      - name: Core tests
+        run: make test-core SWIFT_TEST_FLAGS=--enable-code-coverage
+
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        working-directory: Packages/IntervalCore
+        run: |
+          json="$(swift test --show-codecov-path 2>/dev/null || true)"
+          if [ -z "$json" ] || [ ! -f "$json" ]; then
+            echo "No coverage data found." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python3 - "$json" >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          import json, os, sys
+          data = json.load(open(sys.argv[1]))["data"][0]
+          total = data["totals"]["lines"]
+          print("## IntervalCore line coverage")
+          print()
+          print(f"**{total['percent']:.2f}%** ({total['covered']} of {total['count']} lines)")
+          print()
+          print("| File | Lines | Covered |")
+          print("| --- | ---: | ---: |")
+          for f in sorted(data["files"], key=lambda f: f["filename"]):
+              name = f["filename"]
+              if "/Sources/" not in name:
+                  continue
+              l = f["summary"]["lines"]
+              print(f"| {name.split('/Sources/')[1]} | {l['count']} | {l['percent']:.1f}% |")
+          PY
+
+      - name: App tests
+        run: make test-app
+
+      - name: UI tests
+        run: make test-ui
+
+      - name: Upload result bundles
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcresult-bundles
+          path: build/results/*.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
