@@ -42,7 +42,12 @@ final class EditorTests: ITUITestCase {
     editor.setLabel("Cooldown", for: .cooldown)
     editor.setDuration(minutes: 1, seconds: 0, for: .cooldown)
 
-    XCTAssertTrue(editor.total.label.contains("11:00"))
+    // The total updates a beat after the last wheel settles, so wait for it.
+    let total = NSPredicate(format: "label CONTAINS %@", "11:00")
+    XCTAssertEqual(
+      XCTWaiter().wait(
+        for: [XCTNSPredicateExpectation(predicate: total, object: editor.total)], timeout: wait),
+      .completed)
     XCTAssertTrue(editor.waitForSave(enabled: true))
     editor.tapSave()
 

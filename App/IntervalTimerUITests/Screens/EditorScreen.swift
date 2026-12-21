@@ -195,7 +195,8 @@ struct EditorScreen {
     // Above the pinned total bar, and above the keyboard when it is up.
     var bottom = app.frame.height - 130
     var attempts = 0
-    while attempts < 30 {
+    // Scrolling up only starts after 12 misses, so the budget covers a long way back to the top.
+    while attempts < 45 {
       let isKeyboardUp = keyboard.exists
       bottom = isKeyboardUp ? keyboard.frame.minY - 60 : app.frame.height - 130
       if element.exists && element.isHittable {
