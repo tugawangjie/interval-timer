@@ -46,12 +46,12 @@ final class AcceptanceTests: ITUITestCase {
     XCTAssertTrue(editor.nameField.waitForExistence(timeout: wait))
     editor.setName("Journey")
     editor.setLabel("Go", for: .cycle(index: 0))
-    editor.setDuration(minutes: 0, seconds: 3, for: .cycle(index: 0))
+    editor.setDuration(minutes: 0, seconds: 10, for: .cycle(index: 0))
     XCTAssertTrue(editor.waitForSave(enabled: true))
     editor.tapSave()
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: wait))
     XCTAssertEqual(library.rowName(0).label, "Journey")
-    XCTAssertEqual(library.rowTotal(0).label, "Total 0:03")
+    XCTAssertEqual(library.rowTotal(0).label, "Total 0:10")
 
     startRoutine(row: 0)
     XCTAssertTrue(waitForLabel(run.label, "Go"))
@@ -61,8 +61,8 @@ final class AcceptanceTests: ITUITestCase {
     run.tapResume()
     XCTAssertTrue(done.isShowing(timeout: wait))
 
-    // The pause is excluded, so the total is the three scheduled seconds.
-    XCTAssertEqual(done.total.label, "0:03")
+    // The pause is excluded, so the total is the ten scheduled seconds.
+    XCTAssertEqual(done.total.label, "0:10")
     XCTAssertTrue(cueLog.hasSuffix(":Go,finish"), cueLog)
     done.tapBack()
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: wait))
