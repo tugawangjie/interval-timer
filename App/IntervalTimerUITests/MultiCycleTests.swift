@@ -10,7 +10,7 @@
 
 import XCTest
 
-/// Tests built on the `twocycle` fixture: 2 x [A1 2s, A2 2s] then 1 x [B1 1s], total 0:09.
+/// Tests built on the `twocycle` fixture: 2 x [A1 5s, A2 5s] then 1 x [B1 1s], total 0:21.
 final class MultiCycleTests: ITUITestCase {
   private let wait: TimeInterval = 20
 
@@ -35,7 +35,7 @@ final class MultiCycleTests: ITUITestCase {
     XCTAssertTrue(library.rowName(0).waitForExistence(timeout: wait))
 
     XCTAssertEqual(library.rowName(0).label, "Two cycles")
-    XCTAssertEqual(library.rowTotal(0).label, "Total 0:09")
+    XCTAssertEqual(library.rowTotal(0).label, "Total 0:21")
     XCTAssertEqual(element(.libraryRowStructure(index: 0)).label, "2 cycles")
   }
 
@@ -43,8 +43,8 @@ final class MultiCycleTests: ITUITestCase {
   func test_editor_showsEveryCycleWithDerivedTimes() {
     let editor = openFixtureInEditor()
 
-    XCTAssertTrue(editor.total.label.contains("0:09"))
-    XCTAssertEqual(editor.summary(cycle: 0).label, "Repeats 2 times, 0:04 each, 0:08 total")
+    XCTAssertTrue(editor.total.label.contains("0:21"))
+    XCTAssertEqual(editor.summary(cycle: 0).label, "Repeats 2 times, 0:10 each, 0:20 total")
     XCTAssertEqual(editor.summary(cycle: 1).label, "Runs once, 0:01")
     XCTAssertEqual(
       editor.reveal(.editorInterval(.cycle(cycle: 1, index: 0), .label)).value as? String, "B1")
@@ -55,14 +55,14 @@ final class MultiCycleTests: ITUITestCase {
     let editor = openFixtureInEditor()
 
     editor.incrementRepeat(cycle: 0)
-    XCTAssertTrue(editor.total.label.contains("0:13"))
-    XCTAssertEqual(editor.summary(cycle: 0).label, "Repeats 3 times, 0:04 each, 0:12 total")
+    XCTAssertTrue(editor.total.label.contains("0:31"))
+    XCTAssertEqual(editor.summary(cycle: 0).label, "Repeats 3 times, 0:10 each, 0:30 total")
 
     editor.chooseFromCycleMenu(cycle: 1, .delete)
     XCTAssertTrue(element(.editorCycleDeleteConfirm).waitForExistence(timeout: wait))
     editor.confirmCycleDelete()
 
-    XCTAssertTrue(editor.total.label.contains("0:12"))
+    XCTAssertTrue(editor.total.label.contains("0:30"))
     XCTAssertFalse(element(.editorCycle(1, .menu)).exists)
     XCTAssertTrue(editor.waitForSave(enabled: true))
   }
@@ -111,7 +111,7 @@ final class MultiCycleTests: ITUITestCase {
     let run = RunScreen(app: app)
     XCTAssertTrue(run.isShowing(timeout: wait))
 
-    // Every interval before the last lasts 2 s, so pausing right after a cue is reliable.
+    // Every interval before the last lasts 5 s, so pausing right after a cue is reliable.
     pause(afterCueLog: "sound:bell:A1,speak:A2", run: run)
     XCTAssertEqual(run.label.label, "A2")
     XCTAssertEqual(run.next.label, "Next: A1", "Round 1 of cycle A wraps to round 2")

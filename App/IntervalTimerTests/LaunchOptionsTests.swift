@@ -92,12 +92,12 @@ struct LaunchOptionsTests {
     #expect(FixtureRoutines.routine(named: "nope") == nil)
   }
 
-  @Test("The twocycle fixture runs A1 A2 A1 A2 B1 for 9 seconds")
+  @Test("The twocycle fixture runs A1 A2 A1 A2 B1 for 21 seconds")
   func twoCycleFixtureShape() throws {
     let twoCycle = try #require(FixtureRoutines.routine(named: "twocycle"))
 
     #expect(twoCycle.cycles.map(\.repeatCount) == [2, 1])
     #expect(twoCycle.cycles.map { $0.intervals.map(\.label) } == [["A1", "A2"], ["B1"]])
-    #expect(twoCycle.totalDuration == 9)
+    #expect(twoCycle.totalDuration == 21)
   }
 }
